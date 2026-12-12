@@ -35,7 +35,7 @@
 
             <div class="col-sm-12">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="10px">
-                    <RadzenButton Visible="@ShowSubmitButton" Disabled="@taskRunning" ButtonType="ButtonType.Submit" Text="@lang.GetValueOrDefault("submit")" />
+                    <RadzenButton Visible="@ShowSubmitButton" Disabled="@taskRunning" ButtonType="ButtonType.Submit" Text="@(SubmitText ?? lang.GetValueOrDefault("submit"))" />
                     <RadzenButton Visible="@ShowCancelButton" Disabled="@taskRunning" Click="CancelEventHandler" ButtonStyle="ButtonStyle.Secondary" Text="@lang.GetValueOrDefault("cancel")" />
                     <RadzenButton Visible="@ShowDeleteButton" Disabled="@taskRunning" Click="DeleteEventHandler" ButtonStyle="ButtonStyle.Danger" Text="@lang.GetValueOrDefault("delete")" />
                 </RadzenStack>
@@ -78,6 +78,9 @@
 
     [Parameter]
     public bool ShowSubmitButton { get; set; } = true;
+
+    [Parameter]
+    public string? SubmitText { get; set; }
 
     [Parameter]
     public bool ShowCancelButton { get; set; }

@@ -1,0 +1,29 @@
+@typeparam T
+@inherits FormFieldBase<List<T>>
+
+@if (ReadOnly && wrapInViewModel)
+{
+    foreach (var item in simpleViewModels ?? [])
+    {
+        <DynamicField FormField="item.GetEditForm().Values.Single()" ReadOnly="true" ViewModel="item" CustomFormFieldTypes="CustomFormFieldTypes" />
+        <br />
+    }
+}
+else if (wrapInViewModel)
+{
+    <InlineEditGrid @key="ViewModel"
+                    TViewModel="SimpleViewModel"
+                    EditMode="EffectiveEditMode"
+                    ListFormFields="GetListFormFieldsSimple()"
+                    ListMethod="LoadDataSimple"
+                    ViewModelConstructor="CreateViewModelSimple"
+                    CreateMethod="@(!ReadOnly ? OnCreateSimple : null)"
+                    UpdateMethod="@(!ReadOnly ? OnUpdateSimple : null)"
+                    DeleteMethod="@(!ReadOnly ? OnDeleteSimple : null)"
+                    DisableTaskRunningDetection="true"
+                    CustomFormFieldTypes="CustomFormFieldTypes" />
+}
+else
+{
+    @RenderNonSimpleInlineEditGrid()
+}

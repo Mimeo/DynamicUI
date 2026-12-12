@@ -31,14 +31,14 @@
                     <span title="@lang.GetPropertyDescription(formField)">@lang.GetPropertyName(formField)</span>
                 </HeaderTemplate>
                 <Template Context="item">
-                    <DynamicField FormField="@item.ViewModel.GetListForm()[formField.PropertyName]" ReadOnly="@(!FullInlineEditing)" ViewModel="item.ViewModel" />
+                    <DynamicField FormField="@item.ViewModel.GetListForm()[formField.PropertyName]" ReadOnly="@(!CanUpdate || EffectiveEditMode != TableEditMode.FullInline)" ViewModel="item.ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
                 </Template>
                 <EditTemplate Context="item">
-                    <DynamicField FormField="@item.ViewModel.GetListForm()[formField.PropertyName]" ViewModel="item.ViewModel" />
+                    <DynamicField FormField="@item.ViewModel.GetListForm()[formField.PropertyName]" ViewModel="item.ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
                 </EditTemplate>
             </RadzenDataGridColumn>
         }
-        @if (CanUpdate && !FullInlineEditing)
+        @if (CanUpdate && EffectiveEditMode != TableEditMode.FullInline)
         {
             <RadzenDataGridColumn TItem="GridItem" Title="@lang.GetValueOrDefault("edit")" Filterable="false" Sortable="false" TextAlign="TextAlign.Center" Width="60px">
                 <Template Context="item">
@@ -92,7 +92,17 @@
     private bool CanDelete => DeleteMethod != null;
 
     [Parameter]
+    public TableEditMode EditMode { get; set; }
+
+    [Parameter]
     public bool FullInlineEditing { get; set; }
+
+    private TableEditMode EffectiveEditMode => EditMode != TableEditMode.Unspecified
+        ? EditMode
+        : (FullInlineEditing ? TableEditMode.FullInline : TableEditMode.IndividualInline);
+
+    [Parameter]
+    public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
 
     [Parameter]
     public bool ConfirmDeletes { get; set; } = false;
@@ -173,7 +183,7 @@
 
     private async Task InsertRow()
     {
-        if (FullInlineEditing)
+        if (EffectiveEditMode == TableEditMode.FullInline)
         {
             // If we're editing everything at once, let's just go ahead and add the new item to the list
             if (CreateMethod == null)
@@ -182,6 +192,26 @@
             }
             await CreateMethod(CreateViewModel());
             await ReloadData();
+        }
+        else if (EffectiveEditMode == TableEditMode.Dialog)
+        {
+            if (CreateMethod == null)
+            {
+                throw new InvalidOperationException("CreateMethod is required");
+            }
+            var newViewModel = CreateViewModel();
+            var result = await dialogService.OpenEditDialogAsync(
+                lang.GetValueOrDefault("add"),
+                newViewModel,
+                showCancelButton: true,
+                submitText: lang.GetValueOrDefault("add"),
+                customFormFieldTypes: CustomFormFieldTypes);
+
+            if (result == true)
+            {
+                await CreateMethod(newViewModel);
+                await ReloadData();
+            }
         }
         else
         {
@@ -193,9 +223,32 @@
 
     private async Task EditRow(GridItem item)
     {
-        itemToUpdate = item;
-        if (grid == null) throw new InvalidOperationException("Cannot interact with grid before it's been bound");
-        await grid.EditRow(item);
+        if (EffectiveEditMode == TableEditMode.Dialog)
+        {
+            await OpenEditDialogAsync(item.ViewModel);
+        }
+        else
+        {
+            itemToUpdate = item;
+            if (grid == null) throw new InvalidOperationException("Cannot interact with grid before it's been bound");
+            await grid.EditRow(item);
+        }
+    }
+
+    private async Task OpenEditDialogAsync(TViewModel viewModel)
+    {
+        await dialogService.OpenEditDialogAsync(
+            lang.GetValueOrDefault("edit"),
+            viewModel,
+            showCancelButton: false,
+            submitText: lang.GetValueOrDefault("close"),
+            customFormFieldTypes: CustomFormFieldTypes);
+
+        if (UpdateMethod != null)
+        {
+            await UpdateMethod(viewModel);
+        }
+        await ReloadData();
     }
 
     private async Task SaveRow(GridItem item)
@@ -210,6 +263,10 @@
 
     private void CancelEdit(GridItem item)
     {
+        if (item == itemToInsert)
+        {
+            itemToInsert = null;
+        }
         if (item == itemToUpdate)
         {
             itemToUpdate = null;
@@ -291,7 +348,7 @@
 
     private void ShowTooltip(ElementReference element, string languageKey)
     {
-        tooltipService.Open(element, lang[languageKey], new TooltipOptions() { Position = TooltipPosition.Bottom });
+        tooltipService.Open(element, lang.GetValueOrDefault(languageKey), new TooltipOptions() { Position = TooltipPosition.Bottom });
     }
 
     private GridItem CreateGridItem(TViewModel viewModel)

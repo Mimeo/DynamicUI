@@ -1,0 +1,52 @@
+@using Mimeo.DynamicUI.Blazor.Extensions
+@typeparam T
+@inherits FormFieldBase<List<T>>
+
+<RadzenStack Orientation="Orientation.Vertical" Gap="1em">
+    @foreach (var item in Value ?? [])
+    {
+        <SectionListItem T="T" Item="item" Definition="Definition" ReadOnly="ReadOnly" CustomFormFieldTypes="CustomFormFieldTypes" OnDelete="() => OnDelete(item)" />
+    }
+</RadzenStack>
+@if (!ReadOnly)
+{
+    <RadzenButton Icon="add_circle_outline" style="margin-top:1em;margin-bottom:1em;" Text="@lang.GetValueOrDefault("add")" Click="() => OnCreate(CreateViewModel())" />
+}
+
+@code {
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (!typeof(T).IsAssignableTo(typeof(ViewModel)))
+        {
+            throw new NotSupportedException($"{Definition?.Type ?? FormFieldType.SectionList} only supports listing View Models");
+        }
+    }
+
+    private T CreateViewModel()
+    {
+        if (Definition is not IListFieldDefinition listDefinition)
+        {
+            throw new InvalidOperationException("Definition must implement IListFieldDefinition");
+        }
+
+        return (T)listDefinition.CreateNewItem()!;
+    }
+
+    private void OnCreate(T viewModel)
+    {
+        if (Value == null)
+        {
+            Value = [viewModel];
+        }
+        else
+        {
+            Value.Add(viewModel);
+        }
+    }
+
+    private void OnDelete(T viewModel)
+    {
+        Value?.Remove(viewModel);
+    }
+}

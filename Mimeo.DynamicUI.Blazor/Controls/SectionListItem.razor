@@ -1,0 +1,42 @@
+@using Mimeo.DynamicUI.Blazor.Views
+@typeparam T
+
+@{
+    var viewModel = Item as ViewModel ?? throw new NotSupportedException($"{Definition?.Type} only supports listing View Models");
+    var sectionViewModel = Item as SectionViewModel;
+#pragma warning disable CS0618 // Type or member is obsolete (Justification: Backwards compatibility)
+    var headerField = sectionViewModel?.HeaderFormField ?? (Definition as ListFieldDefinition<T>)?.HeaderField?.Invoke(Item);
+#pragma warning restore CS0618
+}
+<CollapsableFieldset>
+    <HeaderTemplate>
+        <SectionHeader ViewModel="viewModel" HeaderField="headerField" HeaderName="@(sectionViewModel?.HeaderName)" ReadOnly="ReadOnly" CustomFormFieldTypes="CustomFormFieldTypes" />
+    </HeaderTemplate>
+    <ChildContent>
+        @if (ReadOnly)
+        {
+            <DynamicView ViewModel="viewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
+        }
+        else
+        {
+            <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" ShowDeleteButton="true" OnDelete="OnDelete" CustomFormFieldTypes="CustomFormFieldTypes" />
+        }
+    </ChildContent>
+</CollapsableFieldset>
+
+@code {
+    [Parameter, EditorRequired]
+    public T Item { get; set; } = default!;
+
+    [Parameter]
+    public FormFieldDefinition? Definition { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

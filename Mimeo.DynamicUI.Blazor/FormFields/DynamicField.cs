@@ -24,11 +24,11 @@ public class DynamicField : ComponentBase
         { FormFieldType.Integer, typeof(IntegerField) },
         { FormFieldType.Decimal, typeof(DecimalField) },
 #pragma warning disable CS0618 // Type or member is obsolete (Justification: Backwards compatibility)
-        { FormFieldType.List, typeof(ListField<>) },
+        { FormFieldType.List, typeof(TableField<>) },
 #pragma warning restore CS0618 // Type or member is obsolete
-        { FormFieldType.Table, typeof(ListField<>) },
-        { FormFieldType.SectionList, typeof(ListField<>) },
-        { FormFieldType.ReorderableSectionList, typeof(ListField<>) },
+        { FormFieldType.Table, typeof(TableField<>) },
+        { FormFieldType.SectionList, typeof(SectionListField<>) },
+        { FormFieldType.ReorderableSectionList, typeof(ReorderableSectionListField<>) },
         { FormFieldType.Nullable, typeof(NullableFormField) },
         { FormFieldType.Guid, typeof(GuidFormField) },
         { FormFieldType.Section, typeof(SectionFormField) },

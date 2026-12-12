@@ -48,6 +48,47 @@ namespace Mimeo.DynamicUI.Tests.FormFieldDefinitions
         }
 
         [Fact]
+        public void TableFieldDefinition_InheritsListFieldDefinitionOfViewModel_AndDefaultsToUnspecifiedEditMode()
+        {
+            var container = new ContainerViewModel();
+            var viewModelListDef = new TableFieldDefinition(() => container.Tabs);
+            var derivedListDef = new TableFieldDefinition(() => container.Items);
+
+            viewModelListDef.Should().BeAssignableTo<ListFieldDefinition<ViewModel>>();
+            viewModelListDef.Type.Should().Be(FormFieldType.Table);
+            viewModelListDef.EditMode.Should().Be(TableEditMode.Unspecified);
+
+            derivedListDef.Type.Should().Be(FormFieldType.Table);
+            derivedListDef.PropertyName.Should().Be(nameof(ContainerViewModel.Items));
+            derivedListDef.CreateNewItem().Should().BeOfType<CustomSectionViewModel>();
+        }
+
+        [Fact]
+        public void TableFieldDefinition_RejectsNonTableFormFieldType()
+        {
+            var container = new ContainerViewModel();
+
+            Action act = () => new InvalidTableFieldDefinition(() => container.Tabs);
+
+            act.Should().Throw<ArgumentException>();
+        }
+
+        [Fact]
+        public void ViewModel_Table_SetsEditModeAndReturnsTableFieldDefinition()
+        {
+            var container = new ContainerViewModel();
+
+            var field = container.Table(() => container.Items, TableEditMode.Dialog);
+
+            var tableDef = field.Should().BeOfType<TableFieldDefinition>().Subject;
+            tableDef.EditMode.Should().Be(TableEditMode.Dialog);
+            tableDef.CreateNewItem().Should().BeOfType<CustomSectionViewModel>();
+
+            var simpleField = container.Table(() => container.Strings);
+            simpleField.Should().BeOfType<ListFieldDefinition<string>>();
+        }
+
+        [Fact]
         public void ObsoleteHeaderFieldMembersAreMarkedObsolete()
         {
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -75,10 +116,19 @@ namespace Mimeo.DynamicUI.Tests.FormFieldDefinitions
             }
         }
 
+        private class InvalidTableFieldDefinition : TableFieldDefinition
+        {
+            public InvalidTableFieldDefinition(Expression<Func<List<ViewModel>>> @for) : base(@for)
+            {
+                ValidateFormFieldType(FormFieldType.SectionList);
+            }
+        }
+
         private class ContainerViewModel : ViewModel
         {
             public List<CustomSectionViewModel> Items { get; set; } = [];
             public List<ViewModel> Tabs { get; set; } = [];
+            public List<string> Strings { get; set; } = [];
         }
 
         private class DefaultSectionViewModel : SectionViewModel

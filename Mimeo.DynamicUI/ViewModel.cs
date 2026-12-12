@@ -286,8 +286,27 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        public FormFieldDefinition Table<T>(Expression<Func<List<T>>> @for, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<T>? newItemCreator = null)
+        public FormFieldDefinition Table<T>(Expression<Func<List<T>>> @for, TableEditMode editMode = TableEditMode.Unspecified, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<T>? newItemCreator = null)
         {
+            if (typeof(T).IsAssignableTo(typeof(ViewModel)))
+            {
+                return new TableFieldDefinition(LinqExtensions.Cast<List<T>, object?>(@for))
+                {
+                    EditMode = editMode,
+                    ReadOnly = readOnly,
+                    Sortable = sortable,
+                    Collapsed = collapsed,
+                    DefaultSortDirection = defaultSort,
+                    Filterable = filterable,
+                    NewItemCreator = newItemCreator != null ? () => (ViewModel)(object)newItemCreator()! : null
+                }.WithCustomLanguageKey(customLanguageKey);
+            }
+
+            if (editMode is not (TableEditMode.Unspecified or TableEditMode.FullInline))
+            {
+                throw new NotSupportedException($"Table edit mode '{editMode}' is only supported for lists of ViewModel.");
+            }
+
             return new ListFieldDefinition<T>(FormFieldType.Table, @for)
             {
                 ReadOnly = readOnly,

@@ -127,13 +127,13 @@ namespace Mimeo.DynamicUI.Blazor.Tests.FormFields
             component.FindAll(".dynamic-form-row").Should().BeEmpty();
         }
 
-        private static IRenderedComponent<ListField<TItem>> RenderListField<TItem>(
+        private static IRenderedComponent<DynamicField> RenderListField<TItem>(
             BunitContext context,
             ParentViewModel viewModel,
             ListFieldDefinition<TItem> definition)
         {
-            return context.Render<ListField<TItem>>(parameters => parameters
-                .Add(p => p.Definition, definition)
+            return context.Render<DynamicField>(parameters => parameters
+                .Add(p => p.FormField, definition)
                 .Add(p => p.ViewModel, viewModel));
         }
 
