@@ -54,7 +54,7 @@ public class DynamicField : ComponentBase
     public bool? Disabled { get; set; }
 
     /// <summary>
-    /// For form fields of type <see cref="FormFieldType.Custom"/>, a dictionary matching form field property language keys to controls that can display them.
+    /// For form fields of type <see cref="FormFieldType.Custom"/>, a dictionary matching custom keys (or form field property language keys) to controls that can display them.
     /// Controls must inherit <see cref="FormFieldBase{TValue}"/>.
     /// </summary>
     [Parameter]
@@ -72,10 +72,13 @@ public class DynamicField : ComponentBase
         Type? componentType;
         if (FormField.Type == FormFieldType.Custom)
         {
-            componentType = CustomFormFieldTypes.GetValueOrDefault(FormField.LanguageKey);
+            var customKey = FormField is CustomFormFieldDefinition customField && !string.IsNullOrEmpty(customField.CustomKey)
+                ? customField.CustomKey
+                : FormField.LanguageKey;
+            componentType = CustomFormFieldTypes.GetValueOrDefault(customKey);
             if (componentType == null)
             {
-                builder.AddContent(0, $"Could not find UI implementation for '{FormField.LanguageKey}'. Please define one using {nameof(CustomFormFieldTypes)}.");
+                builder.AddContent(0, $"Could not find UI implementation for '{customKey}'. Please define one using {nameof(CustomFormFieldTypes)}.");
                 return;
             }
             if (!InheritsFormFieldBase(componentType))
