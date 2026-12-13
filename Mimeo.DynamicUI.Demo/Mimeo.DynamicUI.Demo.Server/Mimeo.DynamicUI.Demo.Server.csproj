@@ -9,8 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Mimeo.DynamicUI.Demo.Client\Mimeo.DynamicUI.Demo.Client.csproj" />
     <ProjectReference Include="..\Mimeo.DynamicUI.Demo.Shared\Mimeo.DynamicUI.Demo.Shared.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.OData" Version="9.5.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.OData" Version="9.7.0" />
   </ItemGroup>
 
 </Project>
