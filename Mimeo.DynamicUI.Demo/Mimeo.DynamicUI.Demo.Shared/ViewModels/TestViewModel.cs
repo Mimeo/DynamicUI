@@ -41,6 +41,11 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
                 Property1 = x.Property1,
                 Property2 = x.Property2
             });
+            IndividualInlineModelList = model.IndividualInlineModelList.ConvertAll(x => new SimpleSubViewModel
+            {
+                Property1 = x.Property1,
+                Property2 = x.Property2
+            });
             AdvancedModelList = model.AdvancedModelList.ConvertAll(x => new AdvancedSubViewModel
             {
                 Property1 = x.Property1,
@@ -99,6 +104,11 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
                     Property1 = x.Property1,
                     Property2 = x.Property2
                 }),
+                IndividualInlineModelList = IndividualInlineModelList.ConvertAll(x => new SubModelSimple
+                {
+                    Property1 = x.Property1,
+                    Property2 = x.Property2
+                }),
                 AdvancedModelList = AdvancedModelList.ConvertAll(x => new SubModelAdvanced
                 {
                     Property1 = x.Property1,
@@ -148,6 +158,7 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
         public SimpleSubViewModel Section { get; set; } = new();
         public List<string> StringList { get; set; } = [];
         public List<SimpleSubViewModel> SimpleModelList { get; set; } = [];
+        public List<SimpleSubViewModel> IndividualInlineModelList { get; set; } = [];
         public List<AdvancedSubViewModel> AdvancedModelList { get; set; } = [];
         public List<AdvancedSubViewModel> DialogModelList { get; set; } = [];
         public List<ViewModel> TabItems { get; set; } = [];
@@ -221,6 +232,7 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
 
             // Depending on the structure of the view model, sometimes a table is more appropriate
             yield return Table(() => SimpleModelList);
+            yield return Table(() => IndividualInlineModelList, editMode: TableEditMode.IndividualInline);
 
             // but for sufficiently large view models, a section list is easier on the user
             yield return SectionList(() => AdvancedModelList);

@@ -46,7 +46,6 @@
                 </Template>
                 <EditTemplate Context="item">
                     <RadzenButton Icon="check" ButtonStyle="ButtonStyle.Primary" Size="MenuButtonSize" Class="m-1" Click="item.OnSaveClick" MouseEnter="item.OnSaveMouseEnter" />
-                    <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Size="MenuButtonSize" Class="m-1" Click="item.OnCancelClick" MouseEnter="item.OnCancelMouseEnter" />
                 </EditTemplate>
             </RadzenDataGridColumn>
         }
@@ -261,20 +260,6 @@
         await grid.UpdateRow(item);
     }
 
-    private void CancelEdit(GridItem item)
-    {
-        if (item == itemToInsert)
-        {
-            itemToInsert = null;
-        }
-        if (item == itemToUpdate)
-        {
-            itemToUpdate = null;
-        }
-        if (grid == null) throw new InvalidOperationException("Cannot interact with grid before it's been bound");
-        grid.CancelEditRow(item);
-    }
-
     private async Task DeleteRow(GridItem item)
     {
         if (DeleteMethod == null)
@@ -358,7 +343,6 @@
             ViewModel = viewModel,
             EditRow = EditRow,
             SaveRow = SaveRow,
-            CancelRow = CancelEdit,
             DeleteRow = DeleteRow,
             ShowTooltip = ShowTooltip
         };
@@ -373,7 +357,6 @@
 
         public Func<GridItem, Task> EditRow { get; set; } = default!;
         public Func<GridItem, Task> SaveRow { get; set; } = default!;
-        public Action<GridItem> CancelRow { get; set; } = default!;
         public Func<GridItem, Task> DeleteRow { get; set; } = default!;
         public Action<ElementReference, string> ShowTooltip { get; set; } = default!;
 
@@ -382,9 +365,6 @@
 
         public async Task OnSaveClick(MouseEventArgs args) => await SaveRow(this);
         public void OnSaveMouseEnter(ElementReference element) => ShowTooltip(element, "save");
-
-        public Task OnCancelClick(MouseEventArgs args) { CancelRow(this); return Task.CompletedTask; }
-        public void OnCancelMouseEnter(ElementReference element) => ShowTooltip(element, "cancel");
 
         public async Task OnDeleteClick(MouseEventArgs args) => await DeleteRow(this);
         public void OnDeleteMouseEnter(ElementReference element) => ShowTooltip(element, "delete");

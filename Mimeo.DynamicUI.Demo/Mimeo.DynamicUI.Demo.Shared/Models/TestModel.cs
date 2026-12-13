@@ -29,6 +29,8 @@ namespace Mimeo.DynamicUI.Demo.Shared.Models
         [CsvIgnore]
         public List<SubModelSimple> SimpleModelList { get; set; } = new();
         [CsvIgnore]
+        public List<SubModelSimple> IndividualInlineModelList { get; set; } = new();
+        [CsvIgnore]
         public List<SubModelAdvanced> AdvancedModelList { get; set; } = new();
         [CsvIgnore]
         public List<SubModelAdvanced> DialogModelList { get; set; } = new();

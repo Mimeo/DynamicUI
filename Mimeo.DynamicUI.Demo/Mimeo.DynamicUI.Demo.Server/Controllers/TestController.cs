@@ -53,6 +53,19 @@ namespace Mimeo.DynamicUI.Demo.Server.Controllers
                             Property2 = 2
                         }
                     ],
+                    IndividualInlineModelList =
+                    [
+                        new TestModel.SubModelSimple
+                        {
+                            Property1 = "Inline Item 1",
+                            Property2 = 11
+                        },
+                        new TestModel.SubModelSimple
+                        {
+                            Property1 = "Inline Item 2",
+                            Property2 = 22
+                        }
+                    ],
                     AdvancedModelList =
                     [
                         new TestModel.SubModelAdvanced

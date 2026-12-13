@@ -267,6 +267,12 @@
   <data name="testviewmodel_simplemodellist" xml:space="preserve">
     <value>Simple Model List</value>
   </data>
+  <data name="testviewmodel_individualinlinemodellist" xml:space="preserve">
+    <value>Individual Inline Model List</value>
+  </data>
+  <data name="testviewmodel_individualinlinemodellist_desc" xml:space="preserve">
+    <value>A table of view models using TableEditMode.IndividualInline to edit one row inline at a time.</value>
+  </data>
   <data name="testviewmodel_advancedmodellist" xml:space="preserve">
     <value>Advanced Model List</value>
   </data>
