@@ -66,7 +66,8 @@ protected override IEnumerable<FormFieldDefinition> GetListFormFields()
 The above sample creates 4 form fields, one for text, one for integer, one for decimal, and one for date, each inferred from the type of the property.
 Each form field type can be further customized as described below.
 
-After defining form fields, add classname_propertyname and optionally classname_propertyname_desc (both lowercase) to the resources file to set the user-friendly names and descriptions.
+After defining form fields, add `classname_propertyname` and optionally `classname_propertyname_desc` (both lowercase) to the resources file to set the user-friendly names and descriptions. 
+Alternatively, you can annotate properties with `[Display(Name = "...", Description = "...")]` from `System.ComponentModel.DataAnnotations` as a fallback when no resource entry is found, useful for applications that will not be localized.
 
 To use the form, simply add a DynamicEditForm to a page and bind it to the view model. The form will automatically generate the fields and localize them.
 
@@ -79,6 +80,9 @@ Alternatively, open an edit modal with the form inside it using DynamicUI's exte
 ```csharp
 var result = await dialogService.OpenEditDialogAsync(dialogTitle, viewModel);
 // Result is true if the user pressed the save button or false if they pressed the cancel button.
+
+// An overload is also available to customize the cancel button visibility and submit button text:
+var result2 = await dialogService.OpenEditDialogAsync(dialogTitle, viewModel, showCancelButton: false, submitText: "OK");
 ```
 
 ## Form Fields
@@ -217,7 +221,7 @@ public SubViewModel Section { get; set; } = new();
 
 // ...
 
-yield return FormField(() => SubModels);
+yield return FormField(() => Section);
 
 // ...
 
@@ -234,18 +238,44 @@ public class SubViewModel : ViewModel
 }
 ```
 
-### List
-
-A list of sub view models. These are currently displayed in a grid, and the user can sort, add, edit, and delete items.
-Note that this is intended for data sets small enough to be stored and edited entirely in memory.
+When a sub view model is used inside a `SectionList`, `ReorderableSectionList`, or `Tabs` field, you can inherit `SectionViewModel` instead of `ViewModel` to customize its header:
+- Override `HeaderFormField` to render a `FormFieldDefinition` in the header (takes precedence over `HeaderName`).
+- Override `HeaderName` to specify a name or localization key for the header.
 
 ```csharp
+public class SubSectionViewModel : SectionViewModel
+{
+    public string? Title { get; set; }
 
+    public override FormFieldDefinition? HeaderFormField => FormField(() => Title);
+    // Or: public override string? HeaderName => "my_section_header_key";
+
+    protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+    {
+        yield return FormField(() => Title);
+    }
+}
+```
+
+### Lists & Tables
+
+Lists of primitive values or sub view models can be displayed using `Table(...)`, `SectionList(...)`, or `ReorderableSectionList(...)`. Note that these are intended for data sets small enough to be stored and edited in memory.
+
+- `Table`: Displays items in a grid where the user can sort, filter, add, edit, and delete items. For lists of `ViewModel`s, you can configure `TableEditMode`:
+  - `TableEditMode.FullInline` (default): All cells are directly editable inline.
+  - `TableEditMode.IndividualInline`: Rows are shown read-only with an edit button to edit one row inline at a time.
+  - `TableEditMode.Dialog`: Rows are shown read-only, and adding or editing an item opens a modal dialog (`DialogService`) for editing more complex view models.
+- `SectionList`: Displays each item in a collapsible section.
+- `ReorderableSectionList`: Same as `SectionList`, with controls to reorder items.
+
+```csharp
 public List<SubViewModel> SubModels { get; set; } = new();
 
 // ...
 
-yield return FormField(() => SubModels);
+yield return Table(() => SubModels, editMode: TableEditMode.Dialog);
+// Or: yield return SectionList(() => SubModels);
+// Or: yield return ReorderableSectionList(() => SubModels);
 
 // ...
 
@@ -261,20 +291,41 @@ public class SubViewModel : ViewModel
     }
 }
 ```
+
+### Tabs
+
+Displays a `List<ViewModel>` as a tabbed interface using `TabsFieldDefinition`. Each view model in the list is rendered as a separate tab. If the view model inherits `SectionViewModel`, its `HeaderFormField` or `HeaderName` is used for the tab header; otherwise, the view model's class name is used.
+
+```csharp
+public List<ViewModel> TabItems { get; set; } = new();
+
+// ...
+
+yield return new TabsFieldDefinition(() => TabItems)
+{
+    TabPosition = TabsFieldDefinition.TabPositionValue.Top
+};
+```
+
+Supported `TabPosition` values are `Top` (default), `TopRight`, `Bottom`, `BottomRight`, `Left`, and `Right`. 
+If a view model is dedicated to hosting tabs, consider setting `HideFieldNames => true` on the parent view model so the tabs control spans the full width without a side label.
 
 ### Custom
 
 Sometimes the above might not be enough for a very narrow use-case. Your own control can be provided in such a case.
 
-In the view model, specify the form field similar to above
+In the view model, specify the form field similar to above:
 ```csharp
 yield return new CustomFormFieldDefinition(() => CustomFormField);
+
+// Or specify a custom lookup key to share a control across multiple fields or view models:
+yield return new CustomFormFieldDefinition(() => CustomFormField, "my_custom_control");
 ```
 
-Then create your own control that inherits FormFieldBase<T>, where T is the type of property you want to edit. The base class has the `Value` property which provides access to the view model's value for that property.
-E.g. if CustomFormField is an integer, T should be `int`, or if the control could be reused for lots of types, use `object` and handle the casting of `Value` yourself.
+Then create your own control that inherits `FormFieldBase<T>`, where `T` is the type of property you want to edit. The base class has the `Value` property which provides access to the view model's value for that property.
+E.g. if `CustomFormField` is an integer, `T` should be `int`, or if the control could be reused for lots of types, use `object` and handle the casting of `Value` yourself.
 
-Then register the type with whichever control you're using.
+Then register the type with whichever control you're using, keyed by either the `CustomKey` (if specified) or the property's `LanguageKey` (`classname_propertyname` in lowercase):
 
 ```csharp
     protected Dictionary<string, Type> CustomFormFieldDefinitions = new()

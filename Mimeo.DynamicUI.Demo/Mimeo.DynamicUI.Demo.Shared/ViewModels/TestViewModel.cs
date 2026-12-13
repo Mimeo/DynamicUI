@@ -47,6 +47,17 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
                 Property2 = x.Property2,
                 SubList = x.SubList
             });
+            DialogModelList = model.DialogModelList.ConvertAll(x => new AdvancedSubViewModel
+            {
+                Property1 = x.Property1,
+                Property2 = x.Property2,
+                SubList = x.SubList
+            });
+            TabItems = model.TabItems.ConvertAll<ViewModel>(x => new TabSectionViewModel
+            {
+                Property1 = x.Property1,
+                Property2 = x.Property2
+            });
             Enabled = model.Enabled;
             NullableStringEnabled = model.NullableString != null;
             NullableStringValue = model.NullableString;
@@ -55,6 +66,8 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
             RelatedModelId = model.RelatedModelId.GetValueOrDefault() != default ? model.RelatedModelId.ToString() : null;
             RelatedModelIds = model.RelatedModelIds?.Select(g => g.ToString()).ToList();
             CustomFormField = model.CustomFormField;
+            CustomFormFieldWithKey = model.CustomFormFieldWithKey;
+            DisplayAttributeField = model.DisplayAttributeField;
         }
 
         public TestModel ToModel()
@@ -92,13 +105,26 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
                     Property2 = x.Property2,
                     SubList = x.SubList
                 }),
+                DialogModelList = DialogModelList.ConvertAll(x => new SubModelAdvanced
+                {
+                    Property1 = x.Property1,
+                    Property2 = x.Property2,
+                    SubList = x.SubList
+                }),
+                TabItems = TabItems.OfType<TabSectionViewModel>().Select(x => new SubModelSimple
+                {
+                    Property1 = x.Property1,
+                    Property2 = x.Property2
+                }).ToList(),
                 Enabled = Enabled,
                 NullableString = NullableStringEnabled ? (NullableStringValue ?? "") : null,
                 EnableHiddenProperties = EnableHiddenProperties,
                 HiddenString = HiddenString,
                 RelatedModelId = !string.IsNullOrEmpty(RelatedModelId) ? Guid.Parse(RelatedModelId) : null,
                 RelatedModelIds = RelatedModelIds?.Select(id => !string.IsNullOrEmpty(id) ? Guid.Parse(id) : Guid.Empty).ToList(),
-                CustomFormField = CustomFormField
+                CustomFormField = CustomFormField,
+                CustomFormFieldWithKey = CustomFormFieldWithKey,
+                DisplayAttributeField = DisplayAttributeField
             };
         }
 
@@ -123,6 +149,8 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
         public List<string> StringList { get; set; } = [];
         public List<SimpleSubViewModel> SimpleModelList { get; set; } = [];
         public List<AdvancedSubViewModel> AdvancedModelList { get; set; } = [];
+        public List<AdvancedSubViewModel> DialogModelList { get; set; } = [];
+        public List<ViewModel> TabItems { get; set; } = [];
         public bool Enabled { get; set; }
         public bool NullableStringEnabled { get; set; }
         public string? NullableStringValue { get; set; }
@@ -131,6 +159,10 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
         public string? RelatedModelId { get; set; }
         public List<string>? RelatedModelIds { get; set; }
         public int CustomFormField { get; set; }
+        public int CustomFormFieldWithKey { get; set; }
+
+        [Display(Name = "Display Attribute Field", Description = "Label and description provided via [DisplayAttribute] fallback when no resx entry exists.")]
+        public string? DisplayAttributeField { get; set; }
 
         protected override IEnumerable<FormFieldDefinition> GetListFormFields()
         {
@@ -193,6 +225,14 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
             // but for sufficiently large view models, a section list is easier on the user
             yield return SectionList(() => AdvancedModelList);
 
+            // Or use TableEditMode.Dialog to show a compact table and edit complex items in a modal dialog
+            yield return Table(() => DialogModelList, editMode: TableEditMode.Dialog);
+
+            yield return new TabsFieldDefinition(() => TabItems)
+            {
+                TabPosition = TabsFieldDefinition.TabPositionValue.Top
+            };
+
             yield return new SingleSelectDropDownFormFieldDefinition(() => RelatedModelId, relatedModelsSource, FormField(() => Name), idField);
             yield return new MultiSelectDropDownFormFieldDefinition(() => RelatedModelIds, relatedModelsSource, FormField(() => Name), idField);
             yield return FormField(() => Enabled);
@@ -205,7 +245,9 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
                 }
             };
             yield return hiddenFormField;
+            yield return FormField(() => DisplayAttributeField);
             yield return new CustomFormFieldDefinition(() => CustomFormField);
+            yield return new CustomFormFieldDefinition(() => CustomFormFieldWithKey, "shared_custom_field");
         }
 
         protected override IEnumerable<FormFieldDefinition> GetSearchFormFields()
@@ -313,6 +355,39 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
                 yield return FormField(() => Property1);
                 yield return FormField(() => Property2);
                 yield return Table(() => SubList);
+            }
+        }
+
+        public class TabSectionViewModel : SectionViewModel
+        {
+            public string? Property1
+            {
+                get => _property1;
+                set
+                {
+                    _property1 = value;
+                    RaisePropertyChanged(nameof(Property1));
+                }
+            }
+            private string? _property1;
+
+            public int Property2
+            {
+                get => _property2;
+                set
+                {
+                    _property2 = value;
+                    RaisePropertyChanged(nameof(Property2));
+                }
+            }
+            private int _property2;
+
+            public override string? HeaderName => string.IsNullOrWhiteSpace(Property1) ? "Tab" : Property1;
+
+            protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+            {
+                yield return FormField(() => Property1);
+                yield return FormField(() => Property2);
             }
         }
 

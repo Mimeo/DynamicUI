@@ -62,6 +62,29 @@ namespace Mimeo.DynamicUI.Demo.Server.Controllers
                             SubList = ["Sub-sub 1", "Sub-sub 2"]
                         }
                     ],
+                    DialogModelList =
+                    [
+                        new TestModel.SubModelAdvanced
+                        {
+                            Property1 = "Dialog Item 1",
+                            Property2 = 10,
+                            SubList = ["Detail A", "Detail B"]
+                        }
+                    ],
+                    TabItems =
+                    [
+                        new TestModel.SubModelSimple
+                        {
+                            Property1 = "Tab 1",
+                            Property2 = 100
+                        },
+                        new TestModel.SubModelSimple
+                        {
+                            Property1 = "Tab 2",
+                            Property2 = 200
+                        }
+                    ],
+                    DisplayAttributeField = "Uses [Display] attribute",
                     Enabled = true
                 });
             }
