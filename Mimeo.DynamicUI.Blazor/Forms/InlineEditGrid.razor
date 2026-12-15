@@ -40,12 +40,17 @@
         }
         @if (CanUpdate && EffectiveEditMode != TableEditMode.FullInline)
         {
-            <RadzenDataGridColumn TItem="GridItem" Title="@lang.GetValueOrDefault("edit")" Filterable="false" Sortable="false" TextAlign="TextAlign.Center" Width="60px">
+            <RadzenDataGridColumn TItem="GridItem" Title="@lang.GetValueOrDefault("edit")" Filterable="false" Sortable="false" TextAlign="TextAlign.Center" Width="@(itemToInsert != null ? "100px" : "60px")">
                 <Template Context="item">
                     <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Size="MenuButtonSize" Class="m-1" Click="item.OnEditClick" MouseEnter="item.OnEditMouseEnter" />
                 </Template>
                 <EditTemplate Context="item">
+                    @* No row Cancel button for updates: DynamicField binds directly to item.ViewModel in place, so edits cannot be reverted without an edit buffer. *@
                     <RadzenButton Icon="check" ButtonStyle="ButtonStyle.Primary" Size="MenuButtonSize" Class="m-1" Click="item.OnSaveClick" MouseEnter="item.OnSaveMouseEnter" />
+                    @if (item == itemToInsert)
+                    {
+                        <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Size="MenuButtonSize" Class="m-1" Click="item.OnCancelClick" MouseEnter="item.OnCancelMouseEnter" />
+                    }
                 </EditTemplate>
             </RadzenDataGridColumn>
         }
@@ -236,6 +241,8 @@
 
     private async Task OpenEditDialogAsync(TViewModel viewModel)
     {
+        // DynamicEditForm binds directly to viewModel in place without an edit buffer, so canceling
+        // would not revert changes. Show only a Close button and always notify UpdateMethod/ReloadData.
         await dialogService.OpenEditDialogAsync(
             lang.GetValueOrDefault("edit"),
             viewModel,
@@ -258,6 +265,16 @@
         }
         if (grid == null) throw new InvalidOperationException("Cannot interact with grid before it's been bound");
         await grid.UpdateRow(item);
+    }
+
+    private void CancelRow(GridItem item)
+    {
+        if (item == itemToInsert)
+        {
+            itemToInsert = null;
+        }
+        if (grid == null) throw new InvalidOperationException("Cannot interact with grid before it's been bound");
+        grid.CancelEditRow(item);
     }
 
     private async Task DeleteRow(GridItem item)
@@ -343,6 +360,7 @@
             ViewModel = viewModel,
             EditRow = EditRow,
             SaveRow = SaveRow,
+            CancelRow = CancelRow,
             DeleteRow = DeleteRow,
             ShowTooltip = ShowTooltip
         };
@@ -357,6 +375,7 @@
 
         public Func<GridItem, Task> EditRow { get; set; } = default!;
         public Func<GridItem, Task> SaveRow { get; set; } = default!;
+        public Action<GridItem> CancelRow { get; set; } = default!;
         public Func<GridItem, Task> DeleteRow { get; set; } = default!;
         public Action<ElementReference, string> ShowTooltip { get; set; } = default!;
 
@@ -365,6 +384,9 @@
 
         public async Task OnSaveClick(MouseEventArgs args) => await SaveRow(this);
         public void OnSaveMouseEnter(ElementReference element) => ShowTooltip(element, "save");
+
+        public void OnCancelClick(MouseEventArgs args) => CancelRow(this);
+        public void OnCancelMouseEnter(ElementReference element) => ShowTooltip(element, "cancel");
 
         public async Task OnDeleteClick(MouseEventArgs args) => await DeleteRow(this);
         public void OnDeleteMouseEnter(ElementReference element) => ShowTooltip(element, "delete");

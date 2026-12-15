@@ -168,6 +168,38 @@ namespace Mimeo.DynamicUI.Blazor.Tests.FormFields
             host.Find("tbody").TextContent.Should().Contain("New Row Summary");
         }
 
+        [Fact]
+        public void TableField_IndividualInline_CanCancelInsertedRowAndReenableAdd()
+        {
+            using var context = CreateContext();
+            var parent = new ParentViewModel
+            {
+                Rows = [new RowViewModel { Summary = "Existing Row" }]
+            };
+            var definition = parent.Table(() => parent.Rows, TableEditMode.IndividualInline);
+
+            var component = RenderDynamicField(context, parent, definition);
+
+            // Editing an existing row shows Save (check) without Cancel (close)
+            component.FindAll("tbody button").First(b => b.InnerHtml.Contains("edit")).Click();
+            component.FindAll("tbody button").Where(b => b.InnerHtml.Contains("close")).Should().BeEmpty();
+            component.FindAll("tbody button").First(b => b.InnerHtml.Contains("check")).Click();
+
+            // Clicking Add inserts a pending row and disables Add
+            var addButton = component.FindAll("button").First(b => b.TextContent.Contains("add"));
+            addButton.Click();
+            component.FindAll("button").First(b => b.TextContent.Contains("add")).HasAttribute("disabled").Should().BeTrue();
+            component.FindAll("tbody input").Should().ContainSingle();
+
+            // Cancel button is shown for the inserted row and discards it without calling CreateMethod
+            var cancelButton = component.FindAll("tbody button").First(b => b.InnerHtml.Contains("close"));
+            cancelButton.Click();
+
+            parent.Rows.Should().ContainSingle();
+            component.FindAll("tbody input").Should().BeEmpty();
+            component.FindAll("button").First(b => b.TextContent.Contains("add")).HasAttribute("disabled").Should().BeFalse();
+        }
+
         private static IRenderedComponent<DynamicField> RenderDynamicField(
             BunitContext context,
             ParentViewModel viewModel,
