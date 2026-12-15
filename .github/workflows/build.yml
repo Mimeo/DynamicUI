@@ -57,13 +57,13 @@ jobs:
 
     - name: Pack DynamicUI
       run: |
-          NOTES=$(cat release_notes.md)
-          dotnet pack Mimeo.DynamicUI/Mimeo.DynamicUI.csproj --no-restore -c Release -o nuget -p:Version=$semver -p:PackageReleaseNotes="$NOTES"
+          export PackageReleaseNotes="$(cat release_notes.md)"
+          dotnet pack Mimeo.DynamicUI/Mimeo.DynamicUI.csproj --no-restore -c Release -o nuget -p:Version=$semver
 
     - name: Pack DynamicUI.Blazor
       run: |
-          NOTES=$(cat release_notes.md)
-          dotnet pack Mimeo.DynamicUI.Blazor/Mimeo.DynamicUI.Blazor.csproj --no-restore -c Release -o nuget -p:Version=$semver -p:PackageReleaseNotes="$NOTES"
+          export PackageReleaseNotes="$(cat release_notes.md)"
+          dotnet pack Mimeo.DynamicUI.Blazor/Mimeo.DynamicUI.Blazor.csproj --no-restore -c Release -o nuget -p:Version=$semver
     
     - name: Upload nuget packages as artifacts
       uses: actions/upload-artifact@v4
