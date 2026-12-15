@@ -146,8 +146,11 @@ jobs:
     - name: Create GitHub Release
       env:
         GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
         SEMVER: ${{ needs.build.outputs.semver }}
       run: |
-          if ! gh release view "v$SEMVER" >/dev/null 2>&1; then
-            gh release create "v$SEMVER" ./nuget/*.nupkg --title "v$SEMVER" --notes-file release_notes.md
-          fi
+        if ! gh release view "v$SEMVER" >/dev/null 2>&1; then
+          gh release create "v$SEMVER" ./nuget/*.nupkg \
+            --target "${{ github.sha }}" \
+            --title "v$SEMVER" --notes-file release_notes.md
+        fi
