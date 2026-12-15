@@ -1,8 +1,9 @@
 ﻿@using Mimeo.DynamicUI.Blazor.Extensions
+@using Mimeo.DynamicUI.Extensions
 
 <div @ref=_customSplitButton class="data-filter-field">
     <button class="data-filter-field-primary" @onclick="@(() => _popup!.ToggleAsync(_customSplitButton))">
-        @string.Join("/", Filter.FilterDefinition.GetPath().Select(p => lang[p.FormFieldDefinition.LanguageKey]))
+        @string.Join("/", Filter.FilterDefinition.GetPath().Select(p => lang.GetPropertyName(p.FormFieldDefinition)))
         @(SelectedFilterOperator?.Label ?? "??")
         <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" />
     </button>

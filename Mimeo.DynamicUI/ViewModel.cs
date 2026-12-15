@@ -1,5 +1,4 @@
-﻿using Mimeo.DynamicUI.Data;
-using Mimeo.DynamicUI.Extensions;
+﻿using Mimeo.DynamicUI.Extensions;
 using System.ComponentModel;
 using System.Linq.Expressions;
 
@@ -8,6 +7,13 @@ namespace Mimeo.DynamicUI
     public abstract class ViewModel : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>
+        /// If true, field names are hidden, to show only the value.
+        /// Useful for a view model dedicated to tabs, for example.
+        /// Enabling this disables support for collapsing the field.
+        /// </summary>
+        public virtual bool HideFieldNames { get; set; }
 
         protected void RaisePropertyChanged(string propertyName)
         {
@@ -282,6 +288,30 @@ namespace Mimeo.DynamicUI
 
         public FormFieldDefinition Table<T>(Expression<Func<List<T>>> @for, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<T>? newItemCreator = null)
         {
+            return Table(@for, TableEditMode.Unspecified, readOnly, sortable, collapsed, defaultSort, filterable, customLanguageKey, newItemCreator);
+        }
+
+        public FormFieldDefinition Table<T>(Expression<Func<List<T>>> @for, TableEditMode editMode, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<T>? newItemCreator = null)
+        {
+            if (typeof(T).IsAssignableTo(typeof(ViewModel)))
+            {
+                return new TableFieldDefinition(LinqExtensions.Cast<List<T>, object?>(@for))
+                {
+                    EditMode = editMode,
+                    ReadOnly = readOnly,
+                    Sortable = sortable,
+                    Collapsed = collapsed,
+                    DefaultSortDirection = defaultSort,
+                    Filterable = filterable,
+                    NewItemCreator = newItemCreator != null ? () => (ViewModel)(object)newItemCreator()! : null
+                }.WithCustomLanguageKey(customLanguageKey);
+            }
+
+            if (editMode is not (TableEditMode.Unspecified or TableEditMode.FullInline))
+            {
+                throw new NotSupportedException($"Table edit mode '{editMode}' is only supported for lists of ViewModel.");
+            }
+
             return new ListFieldDefinition<T>(FormFieldType.Table, @for)
             {
                 ReadOnly = readOnly,
@@ -293,6 +323,7 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
+        [Obsolete("Use Table(...) without headerField instead, or inherit SectionViewModel")]
         public FormFieldDefinition Table<TViewModel>(Expression<Func<List<TViewModel>>> @for, Func<TViewModel, FormFieldDefinition> headerField, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<TViewModel>? newItemCreator = null)
         {
             return new ListFieldDefinition<TViewModel>(FormFieldType.Table, @for)
@@ -320,6 +351,7 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
+        [Obsolete("Inherit SectionViewModel and override HeaderFormField or HeaderName instead")]
         public FormFieldDefinition SectionList<TViewModel>(Expression<Func<List<TViewModel>>> @for, Func<TViewModel, FormFieldDefinition> headerField, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<TViewModel>? newItemCreator = null)
         {
             return new ListFieldDefinition<TViewModel>(FormFieldType.SectionList, @for)
@@ -347,6 +379,7 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
+        [Obsolete("Inherit SectionViewModel and override HeaderFormField or HeaderName instead")]
         public FormFieldDefinition ReorderableSectionList<TViewModel>(Expression<Func<List<TViewModel>>> @for, Func<TViewModel, FormFieldDefinition> headerField, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<TViewModel>? newItemCreator = null)
         {
             return new ListFieldDefinition<TViewModel>(FormFieldType.ReorderableSectionList, @for)

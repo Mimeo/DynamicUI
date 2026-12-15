@@ -1,4 +1,5 @@
 ﻿@page "/dynamic-edit-form"
+@using Mimeo.DynamicUI.Demo.Client.Components
 @using Mimeo.DynamicUI.Demo.Shared.ViewModels
 @inject TestDataService testDataService
 
@@ -7,9 +8,14 @@
 <RadzenDropDown Multiple="false" Data="viewModels" @bind-Value="selectedValue" TextProperty="Name" ValueProperty="Id" />
 <RadzenButton Text="Force Set Parameters" Click="OnForceSetParameters" />
 
+@if (!string.IsNullOrEmpty(lastSubmittedSummary))
+{
+    <div class="alert alert-info mt-2">@lastSubmittedSummary</div>
+}
+
 @if (selectedViewModel != null)
 {
-    <DynamicEditForm ViewModel="selectedViewModel" ShowSubmitButton="false" DeleteMessage="@deleteMessage" />
+    <DynamicEditForm ViewModel="selectedViewModel" CustomFormFieldTypes="CustomFormFieldDefinitions" OnSubmit="OnFormSubmitted" DeleteMessage="@deleteMessage" />
 }
 
 @code {
@@ -17,10 +23,25 @@
     string? selectedValue;
     TestViewModel? selectedViewModel => viewModels?.FirstOrDefault(vm => vm.Id == selectedValue);
     string? deleteMessage;
+    string? lastSubmittedSummary;
+
+    protected Dictionary<string, Type> CustomFormFieldDefinitions = new()
+    {
+        ["testviewmodel_customformfield"] = typeof(CustomFormField),
+        ["shared_custom_field"] = typeof(CustomFormField)
+    };
 
     protected override async Task OnParametersSetAsync()
     {
         viewModels = (await testDataService.GetModels(new DataQuery())).Value?.ToList() ?? [];
+    }
+
+    private void OnFormSubmitted(ViewModel viewModel)
+    {
+        if (viewModel is TestViewModel testVm)
+        {
+            lastSubmittedSummary = $"Submitted: {testVm.Name} ({testVm.Id})";
+        }
     }
 
     private void OnForceSetParameters()

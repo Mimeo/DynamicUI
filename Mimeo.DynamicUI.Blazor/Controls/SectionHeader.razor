@@ -1,0 +1,35 @@
+@using Mimeo.DynamicUI.Extensions
+
+@if (HeaderField != null)
+{
+    <span style="margin-right:1em" title="@lang.GetPropertyDescription(HeaderField)">@lang.GetPropertyName(HeaderField):</span>
+    <DynamicField ViewModel="ViewModel" FormField="HeaderField" ReadOnly="@(ReadOnly || HeaderField.ReadOnly)" CustomFormFieldTypes="CustomFormFieldTypes" />
+}
+else if (!string.IsNullOrWhiteSpace(HeaderName))
+{
+    <span>@lang[HeaderName]</span>
+}
+else if (!string.IsNullOrWhiteSpace(FallbackText))
+{
+    @FallbackText
+}
+
+@code {
+    [Parameter]
+    public ViewModel? ViewModel { get; set; }
+
+    [Parameter]
+    public FormFieldDefinition? HeaderField { get; set; }
+
+    [Parameter]
+    public string? HeaderName { get; set; }
+
+    [Parameter]
+    public string? FallbackText { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
+}

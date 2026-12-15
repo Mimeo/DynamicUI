@@ -63,7 +63,7 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
 
                 if (property != null)
                 {
-                    return new FormFieldDefinition(viewModelType.Name, property.PropertyType, propertyName);
+                    return new FormFieldDefinition(viewModelType, property.PropertyType, propertyName);
                 }
                 else
                 {

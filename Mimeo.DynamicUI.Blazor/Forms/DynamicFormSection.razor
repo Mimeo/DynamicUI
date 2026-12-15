@@ -9,7 +9,14 @@
     <div class="mb-3 row">
         <CollapsableFieldset Visible="FormField.IsVisible" Collapsed="FormField.Collapsed">
             <HeaderTemplate>
-                @lang.GetPropertyName(FormField)
+                @{
+                    var sectionViewModel = ViewModel as SectionViewModel;
+                }
+                <SectionHeader ViewModel="ViewModel"
+                               HeaderField="@(sectionViewModel?.HeaderFormField)"
+                               HeaderName="@(sectionViewModel?.HeaderName)"
+                               FallbackText="@lang.GetPropertyName(FormField)"
+                               CustomFormFieldTypes="CustomFormFieldTypes" />
             </HeaderTemplate>
             <ChildContent>
                 <p class="form-field-description">@lang.GetPropertyDescription(FormField)</p>

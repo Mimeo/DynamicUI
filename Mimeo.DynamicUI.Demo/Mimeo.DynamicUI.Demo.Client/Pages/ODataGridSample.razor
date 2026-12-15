@@ -20,7 +20,8 @@ CustomRowActions="CustomRowActions" />
     protected DemoGridOptionsViewModel DemoOptions { get; set; } = default!;
     protected Dictionary<string, Type> CustomFormFieldDefinitions = new()
     {
-        ["testviewmodel_customformfield"] = typeof(CustomFormField)
+        ["testviewmodel_customformfield"] = typeof(CustomFormField),
+        ["shared_custom_field"] = typeof(CustomFormField)
     };
 
     protected List<CustomMenuItemBase> CustomRowActions = [];

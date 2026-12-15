@@ -2,6 +2,7 @@
 using Mimeo.DynamicUI.Extensions;
 using System.ComponentModel;
 using System.Linq.Expressions;
+using System.Reflection;
 using StringLocalizerExtensions = Mimeo.DynamicUI.Extensions.StringLocalizerExtensions;
 
 namespace Mimeo.DynamicUI
@@ -33,6 +34,7 @@ namespace Mimeo.DynamicUI
         public FormFieldDefinition(Type classType, Type propertyType, string propertyName)
         {
             Type = DetermineFormFieldType(propertyType);
+            Property = GetProperty(classType, propertyName);
             PropertyType = propertyType;
             PropertyName = propertyName;
             LanguageKey = StringLocalizerExtensions.GetPropertyNameKey(classType, propertyName);
@@ -65,6 +67,7 @@ namespace Mimeo.DynamicUI
         public FormFieldDefinition(Type classType, FormFieldType type, Type propertyType, string propertyName)
         {
             Type = type;
+            Property = GetProperty(classType, propertyName);
             PropertyType = propertyType;
             PropertyName = propertyName;
             LanguageKey = StringLocalizerExtensions.GetPropertyNameKey(classType, propertyName);
@@ -84,8 +87,10 @@ namespace Mimeo.DynamicUI
 
             Type = type;
 
-            PropertyName = @for.GetSelectedProperty().Name;
-            PropertyType = @for.GetSelectedProperty().PropertyType;
+            var property = @for.GetSelectedProperty();
+            Property = property;
+            PropertyName = property.Name;
+            PropertyType = property.PropertyType;
             LanguageKey = StringLocalizerExtensions.GetPropertyNameKey(@for);
             ValidationProperty = @for;
         }
@@ -97,10 +102,27 @@ namespace Mimeo.DynamicUI
             Type = type;
             SearchFieldType = searchFieldType;
 
-            PropertyName = @for.GetSelectedProperty().Name;
-            PropertyType = @for.GetSelectedProperty().PropertyType;
+            var property = @for.GetSelectedProperty();
+            Property = property;
+            PropertyName = property.Name;
+            PropertyType = property.PropertyType;
             LanguageKey = StringLocalizerExtensions.GetPropertyNameKey(@for);
             ValidationProperty = @for;
+        }
+
+        private static PropertyInfo? GetProperty(Type classType, string propertyName)
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+            for (Type? type = classType; type != null; type = type.BaseType)
+            {
+                var property = type.GetProperty(propertyName, flags);
+                if (property != null)
+                {
+                    return property;
+                }
+            }
+
+            return null;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -108,6 +130,11 @@ namespace Mimeo.DynamicUI
         public FormFieldType Type { get; set; }
 
         public Expression<Func<object?>>? ValidationProperty { get; set; }
+
+        /// <summary>
+        /// The reflected property on the view model, if available
+        /// </summary>
+        public PropertyInfo? Property { get; set; }
 
         /// <summary>
         /// The name of the property on the view model

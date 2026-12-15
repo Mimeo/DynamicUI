@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.Localization;
+using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
+using System.Reflection;
 
 namespace Mimeo.DynamicUI.Extensions
 {
@@ -32,42 +34,52 @@ namespace Mimeo.DynamicUI.Extensions
         public static string GetPropertyName<TObject>(this IStringLocalizer stringLocalizer, Expression<Func<TObject, object?>> expression)
         {
             var langKey = GetPropertyNameKey(expression);
-            return stringLocalizer[langKey];
+            return GetPropertyName(stringLocalizer, langKey, expression.GetSelectedProperty());
         }
 
         public static string GetPropertyName(this IStringLocalizer stringLocalizer, Expression<Func<object?>> expression)
         {
             var langKey = GetPropertyNameKey(expression);
-            return stringLocalizer[langKey];
+            return GetPropertyName(stringLocalizer, langKey, expression.GetSelectedProperty());
         }
 
         public static string GetPropertyName(this IStringLocalizer stringLocalizer, FormFieldDefinition formFieldDefinition)
         {
-            return stringLocalizer[formFieldDefinition.LanguageKey];
+            return GetPropertyName(stringLocalizer, formFieldDefinition.LanguageKey, formFieldDefinition.Property);
         }
 
         public static string GetPropertyDescription(this IStringLocalizer stringLocalizer, FormFieldDefinition formFieldDefinition)
         {
-            var langKey = formFieldDefinition.LanguageKey + "_desc";
-            var translated = stringLocalizer[langKey];
-            if (langKey == translated)
-            {
-                // Unlike the name, we only want to display the description if one's defined
-                return "";
-            }
-            return translated;
+            return GetPropertyDescription(stringLocalizer, formFieldDefinition.LanguageKey, formFieldDefinition.Property);
         }
 
         public static string GetPropertyDescription(this IStringLocalizer stringLocalizer, Expression<Func<object?>> expression)
         {
-            var langKey = GetPropertyNameKey(expression) + "_desc";
+            return GetPropertyDescription(stringLocalizer, GetPropertyNameKey(expression), expression.GetSelectedProperty());
+        }
+
+        private static string GetPropertyName(IStringLocalizer stringLocalizer, string langKey, PropertyInfo? property)
+        {
             var translated = stringLocalizer[langKey];
-            if (langKey == translated)
+            if (!translated.ResourceNotFound && translated.Value != langKey)
             {
-                // Unlike the name, we only want to display the description if one's defined
-                return "";
+                return translated.Value;
             }
-            return translated;
+
+            return property?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? translated.Value;
+        }
+
+        private static string GetPropertyDescription(IStringLocalizer stringLocalizer, string langKey, PropertyInfo? property)
+        {
+            var descKey = langKey + "_desc";
+            var translated = stringLocalizer[descKey];
+            if (!translated.ResourceNotFound && translated.Value != descKey)
+            {
+                return translated.Value;
+            }
+
+            // Unlike the name, we only want to display the description if one's defined
+            return property?.GetCustomAttribute<DisplayAttribute>()?.GetDescription() ?? "";
         }
     }
 }

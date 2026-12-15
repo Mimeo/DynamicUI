@@ -28,14 +28,14 @@
                     }
                     else
                     {
-                        <DynamicFormRow FormField="formField" ViewModel="ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
+                        <DynamicFormRow FormField="formField" ViewModel="ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" HideFieldName="@HideFieldNames" />
                     }
                 }
             }
 
             <div class="col-sm-12">
                 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="10px">
-                    <RadzenButton Visible="@ShowSubmitButton" Disabled="@taskRunning" ButtonType="ButtonType.Submit" Text="@lang.GetValueOrDefault("submit")" />
+                    <RadzenButton Visible="@ShowSubmitButton" Disabled="@taskRunning" ButtonType="ButtonType.Submit" Text="@(SubmitText ?? lang.GetValueOrDefault("submit"))" />
                     <RadzenButton Visible="@ShowCancelButton" Disabled="@taskRunning" Click="CancelEventHandler" ButtonStyle="ButtonStyle.Secondary" Text="@lang.GetValueOrDefault("cancel")" />
                     <RadzenButton Visible="@ShowDeleteButton" Disabled="@taskRunning" Click="DeleteEventHandler" ButtonStyle="ButtonStyle.Danger" Text="@lang.GetValueOrDefault("delete")" />
                 </RadzenStack>
@@ -53,7 +53,7 @@
     public RenderFragment? Template { get; set; }
 
     [Parameter]
-    public EventCallback OnSubmit { get; set; }
+    public EventCallback<ViewModel> OnSubmit { get; set; }
 
     [Parameter]
     public EventCallback OnCancel { get; set; }
@@ -80,6 +80,9 @@
     public bool ShowSubmitButton { get; set; } = true;
 
     [Parameter]
+    public string? SubmitText { get; set; }
+
+    [Parameter]
     public bool ShowCancelButton { get; set; }
 
     [Parameter]
@@ -90,6 +93,14 @@
 
     [Parameter]
     public string? DeleteMessage { get; set; }
+        
+    /// <summary>
+    /// If true, field names are hidden, to show only the value.
+    /// Useful for a view model dedicated to tabs, for example.
+    /// Enabling this disables support for collapsing the field.
+    /// </summary>
+    [Parameter]
+    public bool HideFieldNames { get; set; }
 
     /// <summary>
     /// For form fields of type <see cref="FormFieldType.Custom"/>, a dictionary matching form field property language keys to controls that can display them.
@@ -131,7 +142,7 @@
             ErrorMessage = "";
             try
             {
-                await taskRunningService.Run(() => OnSubmit.InvokeAsync());
+                await taskRunningService.Run(() => OnSubmit.InvokeAsync(ViewModel));
             }
             catch (Exception ex)
             {

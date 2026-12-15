@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Localization;
 using Mimeo.DynamicUI.Data;
 using Mimeo.DynamicUI.Data.OData;
+using Mimeo.DynamicUI.Extensions;
 
 namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
 {
@@ -13,7 +14,7 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
                 .ToList();
             SearchFieldsDisplay = AvailableSearchFields.ToDictionary(
                 f => f.ODataPath, 
-                f => string.Join("/", f.Path.Select(p => lang[p.FormFieldDefinition.LanguageKey].ToString()))
+                f => string.Join("/", f.Path.Select(p => lang.GetPropertyName(p.FormFieldDefinition)))
                 );
         }
 

@@ -267,6 +267,12 @@
   <data name="testviewmodel_simplemodellist" xml:space="preserve">
     <value>Simple Model List</value>
   </data>
+  <data name="testviewmodel_individualinlinemodellist" xml:space="preserve">
+    <value>Individual Inline Model List</value>
+  </data>
+  <data name="testviewmodel_individualinlinemodellist_desc" xml:space="preserve">
+    <value>A table of view models using TableEditMode.IndividualInline to edit one row inline at a time.</value>
+  </data>
   <data name="testviewmodel_advancedmodellist" xml:space="preserve">
     <value>Advanced Model List</value>
   </data>
@@ -287,5 +293,29 @@
   </data>
   <data name="testviewmodel_customformfield_desc" xml:space="preserve">
     <value>A demonstration of how to define a custom form field control in the client application.</value>
+  </data>
+  <data name="testviewmodel_customformfieldwithkey" xml:space="preserve">
+    <value>Custom Form Field (CustomKey)</value>
+  </data>
+  <data name="testviewmodel_customformfieldwithkey_desc" xml:space="preserve">
+    <value>Uses CustomFormFieldDefinition with a custom lookup key to share a custom control across properties.</value>
+  </data>
+  <data name="testviewmodel_dialogmodellist" xml:space="preserve">
+    <value>Dialog-Edited Model List</value>
+  </data>
+  <data name="testviewmodel_dialogmodellist_desc" xml:space="preserve">
+    <value>A table of view models using TableEditMode.Dialog to add and edit items in a modal dialog.</value>
+  </data>
+  <data name="testviewmodel_tabitems" xml:space="preserve">
+    <value>Tab Items</value>
+  </data>
+  <data name="testviewmodel_tabitems_desc" xml:space="preserve">
+    <value>A list of SectionViewModels displayed as tabs using TabsFieldDefinition.</value>
+  </data>
+  <data name="tabsectionviewmodel_property1" xml:space="preserve">
+    <value>Tab Title</value>
+  </data>
+  <data name="tabsectionviewmodel_property2" xml:space="preserve">
+    <value>Tab Value</value>
   </data>
 </root>

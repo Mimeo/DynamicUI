@@ -1,0 +1,66 @@
+﻿@using Mimeo.DynamicUI.Blazor.Views
+@using Mimeo.DynamicUI.Extensions
+@inherits FormFieldBase<List<ViewModel>>
+
+@{
+    RenderFragment renderTabContent(ViewModel viewModel) =>
+    @<text>
+        @if (ReadOnly)
+        {
+            <DynamicView ViewModel="@viewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
+        }
+        else
+        {
+            <DynamicEditForm ShowSubmitButton="false" ViewModel="@viewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
+        }
+    </text>;
+}
+
+<RadzenTabs TabPosition="@TabPosition">
+    <Tabs>
+        @foreach (var viewModel in Value ?? [])
+        {
+            var sectionViewModel = viewModel as SectionViewModel;
+#pragma warning disable CS0618 // Type or member is obsolete (Justification: Backwards compatibility)
+            var headerField = sectionViewModel?.HeaderFormField ?? ListDefinition?.HeaderField?.Invoke(viewModel);
+#pragma warning restore CS0618
+            if (headerField != null)
+            {
+                <RadzenTabsItem>
+                    <Template Context="tab">
+                        <SectionHeader ViewModel="viewModel" HeaderField="headerField" ReadOnly="ReadOnly" CustomFormFieldTypes="CustomFormFieldTypes" />
+                    </Template>
+                    <ChildContent>
+                        @renderTabContent(viewModel)
+                    </ChildContent>
+                </RadzenTabsItem>
+            }
+            else
+            {
+                var headerName = sectionViewModel?.HeaderName;
+                var tabText = !string.IsNullOrWhiteSpace(headerName) ? lang[headerName] : viewModel.GetType().Name;
+                <RadzenTabsItem Text="@tabText">
+                    @renderTabContent(viewModel)
+                </RadzenTabsItem>
+            }
+        }
+    </Tabs>
+</RadzenTabs>
+
+@code {
+
+    private ListFieldDefinition<ViewModel>? ListDefinition => Definition as ListFieldDefinition<ViewModel>;
+
+    private TabsFieldDefinition? TabsDefinition => Definition as TabsFieldDefinition;
+
+    private Radzen.TabPosition TabPosition => TabsDefinition?.TabPosition switch
+    {
+        TabsFieldDefinition.TabPositionValue.Top => Radzen.TabPosition.Top,
+        TabsFieldDefinition.TabPositionValue.TopRight => Radzen.TabPosition.TopRight,
+        TabsFieldDefinition.TabPositionValue.Left => Radzen.TabPosition.Left,
+        TabsFieldDefinition.TabPositionValue.Right => Radzen.TabPosition.Right,
+        TabsFieldDefinition.TabPositionValue.Bottom => Radzen.TabPosition.Bottom,
+        TabsFieldDefinition.TabPositionValue.BottomRight => Radzen.TabPosition.BottomRight,
+        _ => Radzen.TabPosition.Top
+    };
+}

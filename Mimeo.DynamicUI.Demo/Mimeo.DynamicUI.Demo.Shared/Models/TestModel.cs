@@ -29,7 +29,13 @@ namespace Mimeo.DynamicUI.Demo.Shared.Models
         [CsvIgnore]
         public List<SubModelSimple> SimpleModelList { get; set; } = new();
         [CsvIgnore]
+        public List<SubModelSimple> IndividualInlineModelList { get; set; } = new();
+        [CsvIgnore]
         public List<SubModelAdvanced> AdvancedModelList { get; set; } = new();
+        [CsvIgnore]
+        public List<SubModelAdvanced> DialogModelList { get; set; } = new();
+        [CsvIgnore]
+        public List<SubModelSimple> TabItems { get; set; } = new();
         public string? NullableString { get; set; }
         public bool Enabled { get; set; }
         public bool EnableHiddenProperties { get; set; }
@@ -38,6 +44,8 @@ namespace Mimeo.DynamicUI.Demo.Shared.Models
         [CsvConverter(typeof(JsonCsvConverter<List<Guid>>))]
         public List<Guid>? RelatedModelIds { get; set; }
         public int CustomFormField { get; set; }
+        public int CustomFormFieldWithKey { get; set; }
+        public string? DisplayAttributeField { get; set; }
 
         [CsvRecord]
         public partial class SubModelSimple

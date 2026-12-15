@@ -52,6 +52,13 @@ public abstract class FormFieldBase<TValue> : ComponentBase, IDisposable
     private bool? _disabled;
 
     /// <summary>
+    /// For form fields of type <see cref="FormFieldType.Custom"/>, a dictionary matching form field property language keys to controls that can display them.
+    /// Controls must inherit <see cref="FormFieldBase{TValue}"/>.
+    /// </summary>
+    [Parameter]
+    public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the current value of the form field.
     /// </summary>
     public TValue? Value

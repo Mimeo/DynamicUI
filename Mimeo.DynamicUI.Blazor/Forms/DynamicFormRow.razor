@@ -9,13 +9,49 @@
     @<div style="display:flex;">
         <RadzenIcon Icon="@(Collapsed ? "arrow_right" : "arrow_drop_down")" @onclick="@(() => Collapsed = !Collapsed)" Style="display:inline;cursor:pointer;" />
         <span title="@FormFieldDescription">@FormFieldName</span>
-    </div>;
+    </div>
+    ;
+
+    RenderFragment valueFragment =
+    @<div>
+        @if (FieldTemplate != null)
+        {
+            @FieldTemplate
+        }
+        else
+        {
+            <DynamicField Class="@Class" FormField="FormField" For="For" ViewModel="ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
+        }
+
+        @if (!string.IsNullOrEmpty(FormFieldDescription))
+        {
+            <span class="form-field-description">@FormFieldDescription</span>
+        }
+
+        @if (FormField?.ValidationProperty != null)
+        {
+            <ValidationMessage For="@FormField.ValidationProperty" />
+        }
+        else if (For != null)
+        {
+            <ValidationMessage For="@For" />
+        }
+    </div>        
+    ;
 }
 
 <div class="dynamic-form-row">
     @if (FormField?.IsVisible == true || For != null)
     {
-        @if (Collapsed) 
+        @if (HideFieldName || ViewModel?.HideFieldNames == true)
+        {
+            <RadzenRow>
+                <RadzenColumn>
+                    @valueFragment
+                </RadzenColumn>
+            </RadzenRow>
+        }
+        else if (Collapsed) 
         {
             <RadzenRow>
                 <RadzenColumn>
@@ -30,28 +66,7 @@
                     @nameFragment
                 </RadzenColumn>
                 <RadzenColumn Size="9">
-                    @if (FieldTemplate != null)
-                    {
-                        @FieldTemplate
-                    }
-                    else
-                    {
-                        <DynamicField Class="@Class" FormField="FormField" For="For" ViewModel="ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
-                    }
-
-                    @if (!string.IsNullOrEmpty(FormFieldDescription))
-                    {
-                        <span class="form-field-description">@FormFieldDescription</span>
-                    }
-
-                    @if (FormField?.ValidationProperty != null)
-                    {
-                        <ValidationMessage For="@FormField.ValidationProperty" />
-                    }
-                    else if (For != null)
-                    {
-                        <ValidationMessage For="@For" />
-                    }
+                    @valueFragment
                 </RadzenColumn>
             </RadzenRow>
 
@@ -90,6 +105,14 @@
 
     [Parameter]
     public string? Class { get; set; }
+
+    /// <summary>
+    /// If true, field names are hidden, to show only the value.
+    /// Useful for a view model dedicated to tabs, for example.
+    /// Enabling this disables support for collapsing the field.
+    /// </summary>
+    [Parameter]
+    public bool HideFieldName { get; set; }
 
     [Parameter]
     public bool Collapsed 

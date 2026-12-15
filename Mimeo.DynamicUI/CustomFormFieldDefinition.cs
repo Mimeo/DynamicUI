@@ -10,5 +10,16 @@ namespace Mimeo.DynamicUI
         public CustomFormFieldDefinition(Expression<Func<object?>> @for) : base(FormFieldType.Custom, @for)
         {
         }
+
+        public CustomFormFieldDefinition(Expression<Func<object?>> @for, string? customKey) : base(FormFieldType.Custom, @for)
+        {
+            CustomKey = customKey;
+        }
+
+        /// <summary>
+        /// An optional key used to look up the custom control in <c>CustomFormFieldTypes</c>.
+        /// Defaults to <see cref="FormFieldDefinition.LanguageKey"/> if not set.
+        /// </summary>
+        public string? CustomKey { get; set; }
     }
 }

@@ -78,6 +78,11 @@
 
         Guid,
         Section,
-        Custom
+        Custom,
+
+        /// <summary>
+        /// Presents a list of items or view models as a tabs control
+        /// </summary>
+        Tabs
     }
 }

@@ -19,6 +19,17 @@ namespace Mimeo.DynamicUI
         public ListFieldDefinition(FormFieldType formFieldType, Expression<Func<List<T>>> @for)
             : base(formFieldType, LinqExtensions.Cast<List<T>, object?>(@for))
         {
+            ValidateFormFieldType(formFieldType);
+        }
+
+        protected ListFieldDefinition(FormFieldType formFieldType, Expression<Func<object?>> @for)
+            : base(formFieldType, @for)
+        {
+            ValidateFormFieldType(formFieldType);
+        }
+
+        protected virtual void ValidateFormFieldType(FormFieldType formFieldType)
+        {
             switch (formFieldType)
             {
                 case FormFieldType.Table:
@@ -60,9 +71,10 @@ namespace Mimeo.DynamicUI
         private ListFieldPresentationMode _presentationMode = ListFieldPresentationMode.Table;
 
         /// <summary>
-        /// For use with <see cref="PresentationMode"/> equal to <see cref="ListFieldPresentationMode.SectionList"/> or <see cref="ListFieldPresentationMode.ReorderableSectionList"/>,
-        /// a form field that displays as the header of the section
+        /// For use with <see cref="FormFieldType.SectionList"/>, <see cref="FormFieldType.ReorderableSectionList"/>, or <see cref="FormFieldType.Tabs"/>,
+        /// a form field that displays as the header of the section or tab
         /// </summary>
+        [Obsolete("Inherit SectionViewModel and override HeaderFormField or HeaderName instead")]
         public Func<T, FormFieldDefinition>? HeaderField { get; set; }
 
         public FormFieldType GetItemFormFieldType()
@@ -77,12 +89,13 @@ namespace Mimeo.DynamicUI
                 return NewItemCreator();
             }
 
-            if (typeof(T) == typeof(string))
+            var itemType = PropertyType.IsGenericType ? PropertyType.GetGenericArguments()[0] : typeof(T);
+            if (itemType == typeof(string))
             {
                 return (T)(object)string.Empty;
             }
 
-            return Activator.CreateInstance<T>();
+            return (T)Activator.CreateInstance(itemType)!;
         }
 
         object? IListFieldDefinition.CreateNewItem() => CreateNewItem();

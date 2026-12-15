@@ -16,7 +16,7 @@
             }
             else
             {
-                <DynamicViewRow FormField="formField" ViewModel="ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
+                <DynamicViewRow FormField="formField" ViewModel="ViewModel" CustomFormFieldTypes="CustomFormFieldTypes" HideFieldName="@HideFieldNames" />
             }
         }
     }
@@ -32,6 +32,14 @@
 
     [Parameter]
     public bool IsModal { get; set; }
+
+    /// <summary>
+    /// If true, field names are hidden, to show only the value.
+    /// Useful for a view model dedicated to tabs, for example.
+    /// Enabling this disables support for collapsing the field.
+    /// </summary>
+    [Parameter]
+    public bool HideFieldNames { get; set; }
 
     /// <summary>
     /// For form fields of type <see cref="FormFieldType.Custom"/>, a dictionary matching form field property language keys to controls that can display them.

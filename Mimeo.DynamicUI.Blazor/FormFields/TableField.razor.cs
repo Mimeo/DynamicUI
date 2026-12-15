@@ -1,11 +1,19 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Mimeo.DynamicUI.Blazor.Forms;
 
 namespace Mimeo.DynamicUI.Blazor.FormFields
 {
-    public partial class ListField<T> : FormFieldBase<List<T>>
+    public partial class TableField<T> : FormFieldBase<List<T>>
     {
-        private ListFieldDefinition<T>? ListDefinition => (ListFieldDefinition<T>?)Definition;
+        private ListFieldDefinition<T>? SimpleListDefinition => Definition as ListFieldDefinition<T>;
+
+        private TableFieldDefinition? TableDefinition => Definition as TableFieldDefinition;
+
+        private TableEditMode EffectiveEditMode => TableDefinition?.EditMode switch
+        {
+            null or TableEditMode.Unspecified => TableEditMode.FullInline,
+            var mode => mode.Value
+        };
 
         private IEnumerable<SimpleViewModel>? simpleViewModels;
 
@@ -31,10 +39,12 @@ namespace Mimeo.DynamicUI.Blazor.FormFields
 
                 // We have to build the control in the code behind, because InlineEditGrid<TViewModel> requires TViewModel to inherit ViewModel, but the compiler can't ensure T fulfills this requirement
                 builder.OpenComponent(i++, typeof(InlineEditGrid<>).MakeGenericType(typeof(T)));
-                builder.AddAttribute(i++, nameof(InlineEditGrid<ViewModel>.FullInlineEditing), true);
+                builder.SetKey(ViewModel);
+                builder.AddAttribute(i++, nameof(InlineEditGrid<ViewModel>.EditMode), EffectiveEditMode);
                 builder.AddAttribute(i++, nameof(InlineEditGrid<ViewModel>.ListMethod), LoadData);
                 builder.AddAttribute(i++, nameof(InlineEditGrid<ViewModel>.ViewModelConstructor), CreateViewModel);
                 builder.AddAttribute(i++, nameof(InlineEditGrid<ViewModel>.DisableTaskRunningDetection), true);
+                builder.AddAttribute(i++, nameof(InlineEditGrid<ViewModel>.CustomFormFieldTypes), CustomFormFieldTypes);
                 if (!ReadOnly)
                 {
                     builder.AddAttribute(i++, nameof(InlineEditGrid<ViewModel>.CreateMethod), OnCreate);
@@ -57,7 +67,7 @@ namespace Mimeo.DynamicUI.Blazor.FormFields
                 return Task.FromResult(Enumerable.Empty<SimpleViewModel>());
             }
 
-            if (ListDefinition == null)
+            if (SimpleListDefinition == null)
             {
                 throw new InvalidOperationException("Definition must be a ListFieldDefinition");
             }
@@ -66,15 +76,22 @@ namespace Mimeo.DynamicUI.Blazor.FormFields
             for (int i = 0; i < Value.Count; i++)
             {
                 int i2 = i; // Referencing i directly won't work since we're constantly changing it
-                items.Add(new SimpleViewModel(ListDefinition, () => Value[i2], value => Value[i2] = value));
+                items.Add(new SimpleViewModel(SimpleListDefinition, () => Value[i2], value => Value[i2] = value));
             }
+            this.simpleViewModels = items;
             return Task.FromResult<IEnumerable<SimpleViewModel>>(items);
         }
 
         private Task OnCreate(T viewModel)
         {
-            var convertedViewModel = (T)(object)viewModel!;
-            Value?.Add(convertedViewModel);
+            if (Value == null)
+            {
+                Value = [viewModel];
+            }
+            else
+            {
+                Value.Add(viewModel);
+            }
             return Task.CompletedTask;
         }
 
@@ -109,12 +126,12 @@ namespace Mimeo.DynamicUI.Blazor.FormFields
 
         private T CreateViewModel()
         {
-            if (ListDefinition == null)
+            if (Definition is not IListFieldDefinition listDefinition)
             {
-                throw new InvalidOperationException("Definition must be a ListFieldDefinition");
+                throw new InvalidOperationException("Definition must implement IListFieldDefinition");
             }
 
-            return (T)(object)ListDefinition.CreateNewItem()!;
+            return (T)listDefinition.CreateNewItem()!;
         }
 
         private SimpleViewModel CreateViewModelSimple()
@@ -124,24 +141,24 @@ namespace Mimeo.DynamicUI.Blazor.FormFields
                 throw new InvalidOperationException("Value cannot be null when adding a new item");
             }
 
-            if (ListDefinition == null)
+            if (SimpleListDefinition == null)
             {
                 throw new InvalidOperationException("Definition must be a ListFieldDefinition");
             }
 
-            Value.Add(ListDefinition.CreateNewItem());
+            Value.Add(SimpleListDefinition.CreateNewItem());
             var i = Value.Count - 1;
-            return new SimpleViewModel(ListDefinition, () => Value[i], value => Value[i] = value);
+            return new SimpleViewModel(SimpleListDefinition, () => Value[i], value => Value[i] = value);
         }
 
         private IEnumerable<FormFieldDefinition> GetListFormFieldsSimple()
         {
-            if (ListDefinition == null)
+            if (SimpleListDefinition == null)
             {
                 throw new InvalidOperationException("Definition must be a ListFieldDefinition");
             }
 
-            return new SimpleViewModel(ListDefinition, () => ListDefinition.CreateNewItem(), value => { }).GetListForm().Values;
+            return new SimpleViewModel(SimpleListDefinition, () => SimpleListDefinition.CreateNewItem(), value => { }).GetListForm().Values;
         }
 
         private class SimpleViewModel : ViewModel
