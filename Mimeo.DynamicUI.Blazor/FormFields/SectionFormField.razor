@@ -1,8 +1,8 @@
 ﻿@inherits FormFieldBase<ViewModel>
 
-<DynamicFormSection FormField="@base.Definition" ViewModel="@DateSearchFieldDefinition?.SectionViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
+<DynamicFormSection FormField="@base.Definition" ViewModel="@SectionFormFieldDefinition?.SectionViewModel" CustomFormFieldTypes="CustomFormFieldTypes" />
 
 @code {
     
-    private SectionFormFieldDefinition? DateSearchFieldDefinition => Definition as SectionFormFieldDefinition;
+    private SectionFormFieldDefinition? SectionFormFieldDefinition => Definition as SectionFormFieldDefinition;
 }

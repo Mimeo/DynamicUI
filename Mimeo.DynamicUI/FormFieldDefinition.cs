@@ -112,8 +112,17 @@ namespace Mimeo.DynamicUI
 
         private static PropertyInfo? GetProperty(Type classType, string propertyName)
         {
-            return classType.GetProperty(propertyName, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
-                ?? classType.GetProperty(propertyName);
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+            for (Type? type = classType; type != null; type = type.BaseType)
+            {
+                var property = type.GetProperty(propertyName, flags);
+                if (property != null)
+                {
+                    return property;
+                }
+            }
+
+            return null;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

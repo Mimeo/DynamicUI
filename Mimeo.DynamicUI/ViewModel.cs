@@ -286,7 +286,12 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        public FormFieldDefinition Table<T>(Expression<Func<List<T>>> @for, TableEditMode editMode = TableEditMode.Unspecified, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<T>? newItemCreator = null)
+        public FormFieldDefinition Table<T>(Expression<Func<List<T>>> @for, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<T>? newItemCreator = null)
+        {
+            return Table(@for, TableEditMode.Unspecified, readOnly, sortable, collapsed, defaultSort, filterable, customLanguageKey, newItemCreator);
+        }
+
+        public FormFieldDefinition Table<T>(Expression<Func<List<T>>> @for, TableEditMode editMode, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<T>? newItemCreator = null)
         {
             if (typeof(T).IsAssignableTo(typeof(ViewModel)))
             {
@@ -346,7 +351,7 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        [Obsolete("Inherit SectionViewModel and override GetHeaderFormField or GetHeaderName instead")]
+        [Obsolete("Inherit SectionViewModel and override HeaderFormField or HeaderName instead")]
         public FormFieldDefinition SectionList<TViewModel>(Expression<Func<List<TViewModel>>> @for, Func<TViewModel, FormFieldDefinition> headerField, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<TViewModel>? newItemCreator = null)
         {
             return new ListFieldDefinition<TViewModel>(FormFieldType.SectionList, @for)
@@ -374,7 +379,7 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        [Obsolete("Inherit SectionViewModel and override GetHeaderFormField or GetHeaderName instead")]
+        [Obsolete("Inherit SectionViewModel and override HeaderFormField or HeaderName instead")]
         public FormFieldDefinition ReorderableSectionList<TViewModel>(Expression<Func<List<TViewModel>>> @for, Func<TViewModel, FormFieldDefinition> headerField, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null, Func<TViewModel>? newItemCreator = null)
         {
             return new ListFieldDefinition<TViewModel>(FormFieldType.ReorderableSectionList, @for)

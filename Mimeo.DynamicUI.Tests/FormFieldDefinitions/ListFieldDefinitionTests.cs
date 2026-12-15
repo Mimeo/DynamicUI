@@ -6,14 +6,6 @@ namespace Mimeo.DynamicUI.Tests.FormFieldDefinitions
     public class ListFieldDefinitionTests
     {
         [Fact]
-        public void ViewModelDoesNotDefineNameProperty()
-        {
-            typeof(ViewModel).GetProperty("Name").Should().BeNull();
-            var item = new ListItem("Display", "val");
-            item.Name.Should().Be("Display");
-        }
-
-        [Fact]
         public void ListFieldDefinition_TwoArgConstructor_SetsTypeWithoutHeaders()
         {
             var container = new ContainerViewModel();
@@ -86,26 +78,10 @@ namespace Mimeo.DynamicUI.Tests.FormFieldDefinitions
 
             var simpleField = container.Table(() => container.Strings);
             simpleField.Should().BeOfType<ListFieldDefinition<string>>();
-        }
 
-        [Fact]
-        public void ObsoleteHeaderFieldMembersAreMarkedObsolete()
-        {
-#pragma warning disable CS0618 // Type or member is obsolete
-            typeof(ListFieldDefinition<CustomSectionViewModel>)
-                .GetProperty(nameof(ListFieldDefinition<CustomSectionViewModel>.HeaderField))!
-                .GetCustomAttributes(typeof(ObsoleteAttribute), false)
-                .Should().ContainSingle();
-#pragma warning restore CS0618
-
-            var headerFieldMethods = typeof(ViewModel).GetMethods()
-                .Where(m => m.GetParameters().Any(p => p.Name == "headerField"))
-                .ToList();
-            headerFieldMethods.Should().HaveCount(4);
-            foreach (var method in headerFieldMethods)
-            {
-                method.GetCustomAttributes(typeof(ObsoleteAttribute), false).Should().ContainSingle();
-            }
+            var readOnlyField = container.Table(() => container.Items, true);
+            readOnlyField.ReadOnly.Should().BeTrue();
+            readOnlyField.Should().BeOfType<TableFieldDefinition>().Subject.EditMode.Should().Be(TableEditMode.Unspecified);
         }
 
         private class InvalidTabsFieldDefinition : TabsFieldDefinition

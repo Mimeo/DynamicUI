@@ -74,7 +74,7 @@ namespace Mimeo.DynamicUI
         /// For use with <see cref="FormFieldType.SectionList"/>, <see cref="FormFieldType.ReorderableSectionList"/>, or <see cref="FormFieldType.Tabs"/>,
         /// a form field that displays as the header of the section or tab
         /// </summary>
-        [Obsolete("Inherit SectionViewModel and override GetHeaderFormField or GetHeaderName instead")]
+        [Obsolete("Inherit SectionViewModel and override HeaderFormField or HeaderName instead")]
         public Func<T, FormFieldDefinition>? HeaderField { get; set; }
 
         public FormFieldType GetItemFormFieldType()
