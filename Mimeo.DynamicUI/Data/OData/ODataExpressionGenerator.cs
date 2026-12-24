@@ -180,7 +180,9 @@ namespace Mimeo.DynamicUI.Data.OData
 
             if (filterBase is DataQueryFilterGroup filterGroup)
             {
-                return GenerateODataFilter(filterGroup);
+                // "and" binds tighter than "or" in OData, so a nested group needs parentheses to stay together
+                var groupExpression = GenerateODataFilter(filterGroup);
+                return string.IsNullOrEmpty(groupExpression) ? "" : $"({groupExpression})";
             }
 
             throw new ArgumentOutOfRangeException("Unsupported filterBase type", nameof(filterBase));
