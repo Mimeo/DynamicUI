@@ -165,6 +165,46 @@ namespace Mimeo.DynamicUI.Tests.OData
             expression.Should().Be(expectedQuery);
         }
 
+        [Theory]
+        [InlineData(typeof(string), DataFilterOperator.IsNull, "leftover", "TestProperty eq null")]
+        [InlineData(typeof(string), DataFilterOperator.IsNotNull, null, "TestProperty ne null")]
+        [InlineData(typeof(string), DataFilterOperator.IsEmpty, "leftover", "TestProperty eq ''")]
+        [InlineData(typeof(string), DataFilterOperator.IsNotEmpty, null, "TestProperty ne ''")]
+        [InlineData(typeof(int?), DataFilterOperator.IsNull, null, "TestProperty eq null")]
+        [InlineData(typeof(int?), DataFilterOperator.IsNotNull, 5, "TestProperty ne null")]
+        public void NullAndEmptyOperators_DoNotUseTheValue(Type propertyType, DataFilterOperator @operator, object? value, string expected)
+        {
+            GenerateFilter(propertyType, @operator, value).Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void OtherOperators_WithoutAValue_AreOmitted(string? value)
+        {
+            GenerateFilter(typeof(string), DataFilterOperator.Equals, value).Should().BeEmpty();
+        }
+
+        // OData can't compare a collection to null or to an empty string
+        [Theory]
+        [InlineData(DataFilterOperator.IsNull)]
+        [InlineData(DataFilterOperator.IsEmpty)]
+        public void NullAndEmptyOperators_OnACollectionWithoutAValue_AreOmitted(DataFilterOperator @operator)
+        {
+            GenerateFilter(typeof(List<string>), @operator, null).Should().BeEmpty();
+        }
+
+        [Theory]
+        [InlineData(DataFilterOperator.Contains, "contains(tolower(cast(TestProperty, Edm.String)), '2325-e211')")]
+        [InlineData(DataFilterOperator.DoesNotContain, "indexof(tolower(cast(TestProperty, Edm.String)), '2325-e211') eq -1")]
+        [InlineData(DataFilterOperator.StartsWith, "startswith(tolower(cast(TestProperty, Edm.String)), '2325-e211')")]
+        [InlineData(DataFilterOperator.EndsWith, "endswith(tolower(cast(TestProperty, Edm.String)), '2325-e211')")]
+        [InlineData(DataFilterOperator.Equals, "TestProperty eq 2325-E211")]
+        public void GuidOperators_ComparePartialValuesAsText(DataFilterOperator @operator, string expected)
+        {
+            GenerateFilter(typeof(Guid), @operator, "2325-E211").Should().Be(expected);
+        }
+
         [Fact]
         public void NestedGroup_IsWrappedInParentheses()
         {
@@ -229,6 +269,12 @@ namespace Mimeo.DynamicUI.Tests.OData
 
             // Assert
             expression.Should().Be("tolower(A) eq 'value'");
+        }
+
+        private static string GenerateFilter(Type propertyType, DataFilterOperator @operator, object? value)
+        {
+            var filter = new DataQueryFilter(new DataFieldDefinition("TestClass", propertyType, "TestProperty"), @operator, value);
+            return new ODataExpressionGenerator(Mock.Of<IDateTimeConverter>()).GenerateODataFilter(new DataQuery { Filters = [filter] });
         }
 
         private static DataQueryFilter EqualsFilter(string property, string value = "value")
