@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.1]
+
+### Fixed
+
+- **Nested OData filter groups**: `ODataExpressionGenerator` now wraps a `DataQueryFilterGroup` nested inside another group in parentheses. Previously, an `Or` group nested in an `And` group could return results that didn't match the other filters.
+
 ## [2.1.0]
 
 ### Breaking Changes
