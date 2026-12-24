@@ -164,5 +164,77 @@ namespace Mimeo.DynamicUI.Tests.OData
             // Assert
             expression.Should().Be(expectedQuery);
         }
+
+        [Fact]
+        public void NestedGroup_IsWrappedInParentheses()
+        {
+            // Arrange
+            var expressionGenerator = new ODataExpressionGenerator(Mock.Of<IDateTimeConverter>());
+            var query = new DataQuery
+            {
+                Filters =
+                [
+                    EqualsFilter("A"),
+                    Group(DataFilterConjunction.Or, EqualsFilter("B"), EqualsFilter("C"))
+                ]
+            };
+
+            // Act
+            var expression = expressionGenerator.GenerateODataFilter(query);
+
+            // Assert
+            expression.Should().Be("tolower(A) eq 'value' and (tolower(B) eq 'value' or tolower(C) eq 'value')");
+        }
+
+        [Fact]
+        public void DeeplyNestedGroups_AreEachWrappedInParentheses()
+        {
+            // Arrange
+            var expressionGenerator = new ODataExpressionGenerator(Mock.Of<IDateTimeConverter>());
+            var query = new DataQuery
+            {
+                Filters =
+                [
+                    EqualsFilter("A"),
+                    Group(DataFilterConjunction.Or,
+                        EqualsFilter("B"),
+                        Group(DataFilterConjunction.And, EqualsFilter("C"), EqualsFilter("D")))
+                ]
+            };
+
+            // Act
+            var expression = expressionGenerator.GenerateODataFilter(query);
+
+            // Assert
+            expression.Should().Be("tolower(A) eq 'value' and (tolower(B) eq 'value' or (tolower(C) eq 'value' and tolower(D) eq 'value'))");
+        }
+
+        [Fact]
+        public void NestedGroupWithoutExpressions_IsOmitted()
+        {
+            // Arrange
+            var expressionGenerator = new ODataExpressionGenerator(Mock.Of<IDateTimeConverter>());
+            var query = new DataQuery
+            {
+                Filters =
+                [
+                    EqualsFilter("A"),
+                    Group(DataFilterConjunction.Or),
+                    Group(DataFilterConjunction.Or, EqualsFilter("B", value: ""))
+                ]
+            };
+
+            // Act
+            var expression = expressionGenerator.GenerateODataFilter(query);
+
+            // Assert
+            expression.Should().Be("tolower(A) eq 'value'");
+        }
+
+        private static DataQueryFilter EqualsFilter(string property, string value = "value")
+            => new(new DataFieldDefinition("TestClass", typeof(string), property), DataFilterOperator.Equals, value);
+
+        private static DataQueryFilterGroup Group(DataFilterConjunction conjunction, params DataQueryFilterBase[] filters)
+            => new() { FiltersConjunction = conjunction, Filters = [.. filters] };
     }
 }
