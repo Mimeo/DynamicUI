@@ -190,12 +190,20 @@ namespace Mimeo.DynamicUI.Data.OData
 
         public virtual string GenerateODataFilterExpression(string property, DataFilterOperator @operator, Type propertyType, object? propertyValue, bool ignoreCase, DateDisplayMode dateDisplayMode)
         {
-            if (propertyValue is null && (@operator != DataFilterOperator.IsNull || @operator != DataFilterOperator.IsNotNull))
+            // Null and empty checks look at the field itself, so they apply even when no value was entered.
+            // They are skipped for lists because OData can't compare a list to null or ''.
+            if (@operator is DataFilterOperator.IsNull or DataFilterOperator.IsNotNull
+                && (propertyType == typeof(string) || !IsEnumerable(propertyType)))
             {
-                return "";
+                return $"{property} {DataFilterOperators[@operator]} null";
             }
 
-            if (propertyValue is string propertyString && string.IsNullOrEmpty(propertyString) && (@operator != DataFilterOperator.IsEmpty || @operator != DataFilterOperator.IsNotEmpty))
+            if (@operator is DataFilterOperator.IsEmpty or DataFilterOperator.IsNotEmpty && propertyType == typeof(string))
+            {
+                return $"{property} {DataFilterOperators[@operator]} ''";
+            }
+
+            if (propertyValue is null or "")
             {
                 return "";
             }
@@ -526,6 +534,12 @@ namespace Mimeo.DynamicUI.Data.OData
             }
             else
             {
+                if (@operator is DataFilterOperator.Contains or DataFilterOperator.DoesNotContain or DataFilterOperator.StartsWith or DataFilterOperator.EndsWith)
+                {
+                    // OData can only match part of a value on text
+                    return GenerateStringODataFilterExpression($"cast({property}, Edm.String)", @operator, typeof(string), GetValueAsString(propertyValue), ignoreCase: true);
+                }
+
                 return $"{property} {DataFilterOperators[@operator]} {GetValueAsString(propertyValue)}";
             }
         }
