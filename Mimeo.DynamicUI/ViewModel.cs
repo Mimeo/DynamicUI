@@ -181,10 +181,12 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        public FormFieldDefinition FormField(Expression<Func<int>> @for, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
+        public FormFieldDefinition FormField(Expression<Func<int>> @for, int? min = null, int? max = null, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
         {
-            return new FormFieldDefinition(FormFieldType.Integer, LinqExtensions.Cast<int, object?>(@for))
+            return new IntegerFieldDefinition(@for)
             {
+                Min = min,
+                Max = max,
                 ReadOnly = readOnly,
                 Sortable = sortable,
                 Collapsed = collapsed,
@@ -193,10 +195,12 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        public FormFieldDefinition FormField(Expression<Func<int?>> @for, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
+        public FormFieldDefinition FormField(Expression<Func<int?>> @for, int? min = null, int? max = null, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
         {
-            return new FormFieldDefinition(FormFieldType.Integer, LinqExtensions.Cast<int?, object?>(@for))
+            return new IntegerFieldDefinition(@for)
             {
+                Min = min,
+                Max = max,
                 ReadOnly = readOnly,
                 Sortable = sortable,
                 Collapsed = collapsed,
@@ -217,11 +221,13 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        public FormFieldDefinition FormField(Expression<Func<decimal?>> @for, int? decimalPlaces = 0, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
+        public FormFieldDefinition FormField(Expression<Func<decimal?>> @for, int? decimalPlaces = 0, decimal? min = null, decimal? max = null, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
         {
             return new DecimalFieldDefinition(@for)
             {
                 DecimalPlaces = decimalPlaces ?? 0,
+                Min = min,
+                Max = max,
                 ReadOnly = readOnly,
                 Sortable = sortable,
                 Collapsed = collapsed,
@@ -230,11 +236,13 @@ namespace Mimeo.DynamicUI
             }.WithCustomLanguageKey(customLanguageKey);
         }
 
-        public FormFieldDefinition FormField(Expression<Func<decimal>> @for, int? decimalPlaces = 0, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
+        public FormFieldDefinition FormField(Expression<Func<decimal>> @for, int? decimalPlaces = 0, decimal? min = null, decimal? max = null, bool readOnly = false, bool sortable = true, bool collapsed = false, SortDirection defaultSort = SortDirection.None, bool filterable = true, string? customLanguageKey = null)
         {
             return new DecimalFieldDefinition(@for)
             {
                 DecimalPlaces = decimalPlaces ?? 0,
+                Min = min,
+                Max = max,
                 ReadOnly = readOnly,
                 Sortable = sortable,
                 Collapsed = collapsed,
