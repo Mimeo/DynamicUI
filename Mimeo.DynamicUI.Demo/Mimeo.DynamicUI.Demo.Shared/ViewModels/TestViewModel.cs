@@ -22,7 +22,9 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
             HTML = model.HTML;
             JSON = model.JSON;
             Number = model.Number;
+            RangeNumber = model.RangeNumber;
             Decimal = model.Decimal;
+            RangeDecimal = model.RangeDecimal;
             DateTimeUtc = model.DateTimeUtc;
             DateTimeOffset = model.DateTimeOffset;
             Time = model.Time;
@@ -85,7 +87,9 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
                 HTML = HTML,
                 JSON = JSON,
                 Number = Number,
+                RangeNumber = RangeNumber,
                 Decimal = Decimal,
+                RangeDecimal = RangeDecimal,
                 DateTimeUtc = DateTimeUtc,
                 DateTimeOffset = DateTimeOffset,
                 Time = Time,
@@ -147,7 +151,15 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
         public string? HTML { get; set; }
         public string? JSON { get; set; }
         public int Number { get; set; }
+
+        [Range(1, 10)]
+        [Display(Name = "Range Number (1-10)")]
+        public int RangeNumber { get; set; }
         public decimal Decimal { get; set; }
+
+        [Range(0.5, 99.5)]
+        [Display(Name = "Range Decimal (0.5-99.5)")]
+        public decimal RangeDecimal { get; set; }
         public DateTime DateTimeUtc { get; set; }
         public DateTimeOffset DateTimeOffset { get; set; }
         public TimeSpan Time { get; set; }
@@ -184,7 +196,8 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
             };
             yield return idField;
             yield return FormField(() => Name);
-            yield return FormField(() => Number);
+            yield return FormField(() => Number, min: 0, max: 100);
+            yield return FormField(() => RangeNumber);
             yield return FormField(() => Decimal);
             yield return FormField(() => DateTimeUtc, dateDisplayMode: DateDisplayMode.UserLocal);
             yield return Table(() => StringList);
@@ -218,8 +231,10 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
             yield return FormField(() => Description, textType: TextType.MultiLine);
             yield return FormField(() => HTML, textType: TextType.HTML);
             yield return FormField(() => JSON, textType: TextType.Code, codeLanguage: "json", collapsed: true);
-            yield return FormField(() => Number);
-            yield return FormField(() => Decimal, decimalPlaces: 2);
+            yield return FormField(() => Number, min: 0, max: 100);
+            yield return FormField(() => RangeNumber);
+            yield return FormField(() => Decimal, decimalPlaces: 2, min: 0, max: 1000);
+            yield return FormField(() => RangeDecimal, decimalPlaces: 2);
             yield return FormField(() => DateTimeUtc, dateDisplayMode: DateDisplayMode.UserLocal);
             yield return FormField(() => DateTimeOffset, dateDisplayMode: DateDisplayMode.UserLocal);
             yield return FormField(FormFieldType.Time, () => Time);
@@ -277,8 +292,10 @@ namespace Mimeo.DynamicUI.Demo.Shared.ViewModels
             yield return FormField(() => Name);
             yield return FormField(() => Description, textType: TextType.MultiLine);
             yield return FormField(() => HTML, textType: TextType.HTML);
-            yield return FormField(() => Number);
-            yield return FormField(() => Decimal, decimalPlaces: 2);
+            yield return FormField(() => Number, min: 0, max: 100);
+            yield return FormField(() => RangeNumber);
+            yield return FormField(() => Decimal, decimalPlaces: 2, min: 0, max: 1000);
+            yield return FormField(() => RangeDecimal, decimalPlaces: 2);
             yield return new DateSearchFieldDefinition(() => DateTimeUtc, dateDisplayMode: DateDisplayMode.UserLocal);
             yield return FormField(() => DateTimeOffset, dateDisplayMode: DateDisplayMode.UserLocal);
             yield return FormField(FormFieldType.Time, () => Time);
