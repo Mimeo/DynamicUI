@@ -6,18 +6,26 @@
 
 <h3>Sample OData Grid</h3>
 
-<DynamicEditForm ViewModel="DemoOptions" />
+<DynamicEditForm ViewModel="DemoOptions" ShowSubmitButton="false" />
 
-<ODataGrid Service="testDataService" 
+<ODataGrid @ref="grid" Service="testDataService" 
 ImportExportDataService="testDataExportService" 
 DisableImportExportRoleCheck="true" 
 UseInlineSearch="@DemoOptions.UseInlineSearch" 
 AllowHeaderFilters="@DemoOptions.AllowHeaderFilters"
 AllowColumnSelection="@DemoOptions.AllowColumnSelection"
+ShowColumnControls="@DemoOptions.ShowColumnControls"
 PageSizeOptions="PageSizeOptions"
+AllowImport="@DemoOptions.AllowImport"
+ShowToolbarBelowFilters="@DemoOptions.ShowToolbarBelowFilters"
+OnViewChanged="@(newView => view = newView)"
 FiltersQueryString="query"
 CustomFormFieldTypes="CustomFormFieldDefinitions"
-CustomRowActions="CustomRowActions" />
+CustomRowActions="CustomRowActions">
+    <ToolbarContent>
+        <RadzenTextBox Value="@view" Change="@ApplyView" Placeholder="View, such as Name.contains=a&amp;sort=-Name" aria-label="View" Style="width: 30rem" />
+    </ToolbarContent>
+</ODataGrid>
 
 @code {
     protected DemoGridOptionsViewModel DemoOptions { get; set; } = default!;
@@ -30,6 +38,9 @@ CustomRowActions="CustomRowActions" />
     protected List<CustomMenuItemBase> CustomRowActions = [];
 
     private static readonly int[] PageSizeOptions = [25, 50, 100];
+
+    private ODataGrid? grid;
+    private string view = "";
 
     protected override void OnInitialized()
     {
@@ -47,6 +58,11 @@ CustomRowActions="CustomRowActions" />
         ];
     }
 
+    private async Task ApplyView(string newView)
+    {
+        await grid!.ApplyView(newView);
+    }
+
     protected class DemoGridOptionsViewModel : ViewModel
     {
         // While the underlying view model values are changed immediately, 
@@ -57,12 +73,23 @@ CustomRowActions="CustomRowActions" />
         public bool UseInlineSearch { get; set; }
         public bool AllowHeaderFilters { get; set; }
         public bool AllowColumnSelection { get; set; }
+        public bool ShowColumnControls { get; set; } = true;
+        public bool AllowImport { get; set; } = true;
+        public bool ShowToolbarBelowFilters { get; set; }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
+            var showColumnControls = FormField(() => ShowColumnControls);
+            showColumnControls.IsVisible = AllowColumnSelection;
+            var allowColumnSelection = FormField(() => AllowColumnSelection);
+            allowColumnSelection.OnValueChanged = value => showColumnControls.IsVisible = value is true;
+
             yield return FormField(() => UseInlineSearch);
             yield return FormField(() => AllowHeaderFilters);
-            yield return FormField(() => AllowColumnSelection);
+            yield return allowColumnSelection;
+            yield return showColumnControls;
+            yield return FormField(() => AllowImport);
+            yield return FormField(() => ShowToolbarBelowFilters);
         }
 
         public override async void SetValue(FormFieldDefinition field, object? value)

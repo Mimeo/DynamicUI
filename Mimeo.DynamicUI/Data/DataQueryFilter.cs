@@ -66,7 +66,7 @@ namespace Mimeo.DynamicUI.Data
 
             return this.FilterDefinition.ODataPath == other.FilterDefinition.ODataPath
                 && this.Operator == other.Operator
-                && this.Value == other.Value
+                && object.Equals(this.Value, other.Value)
                 && this.IgnoreCase == other.IgnoreCase;
         }
 

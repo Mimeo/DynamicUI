@@ -124,6 +124,24 @@ namespace Mimeo.DynamicUI.Blazor {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Clear all.
+        /// </summary>
+        internal static string datafilter_clearall {
+            get {
+                return ResourceManager.GetString("datafilter_clearall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filters.
+        /// </summary>
+        internal static string datafilter_filters {
+            get {
+                return ResourceManager.GetString("datafilter_filters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to or.
         /// </summary>
         internal static string datafilter_or {
@@ -489,42 +507,6 @@ namespace Mimeo.DynamicUI.Blazor {
         internal static string generateguid {
             get {
                 return ResourceManager.GetString("generateguid", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Columns.
-        /// </summary>
-        internal static string grid_columns {
-            get {
-                return ResourceManager.GetString("grid_columns", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Move down.
-        /// </summary>
-        internal static string grid_columns_movedown {
-            get {
-                return ResourceManager.GetString("grid_columns_movedown", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Move up.
-        /// </summary>
-        internal static string grid_columns_moveup {
-            get {
-                return ResourceManager.GetString("grid_columns_moveup", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reset to default.
-        /// </summary>
-        internal static string grid_columns_reset {
-            get {
-                return ResourceManager.GetString("grid_columns_reset", resourceCulture);
             }
         }
         

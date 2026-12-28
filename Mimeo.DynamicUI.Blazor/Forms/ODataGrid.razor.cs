@@ -52,6 +52,12 @@ public partial class ODataGrid
     [Parameter]
     public bool DisableImportExportRoleCheck { get; set; }
 
+    /// <summary>
+    /// Whether to show the import button of <see cref="ImportExportDataService"/>. Set to false for a grid that only exports.
+    /// </summary>
+    [Parameter]
+    public bool AllowImport { get; set; } = true;
+
     [Parameter]
     public bool UseInlineSearch { get; set; } = true;
 
@@ -69,6 +75,13 @@ public partial class ODataGrid
     public bool AllowColumnSelection { get; set; }
 
     /// <summary>
+    /// Whether the column picker and the handles to drag columns are shown. A page can turn this on when the user asks for it.
+    /// The chosen columns stay when it's off. Only used with <see cref="AllowColumnSelection"/>.
+    /// </summary>
+    [Parameter]
+    public bool ShowColumnControls { get; set; } = true;
+
+    /// <summary>
     /// Property names of the columns that are hidden until the user shows them. Only used with <see cref="AllowColumnSelection"/>.
     /// </summary>
     [Parameter]
@@ -83,6 +96,18 @@ public partial class ODataGrid
     [Parameter]
     public IEnumerable<int>? PageSizeOptions { get; set; }
 
+    /// <summary>
+    /// Content to show after the grid's own buttons, such as add and export
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ToolbarContent { get; set; }
+
+    /// <summary>
+    /// Whether to show the buttons to the right of the total count, below the search and filters, instead of above them
+    /// </summary>
+    [Parameter]
+    public bool ShowToolbarBelowFilters { get; set; }
+
     [Parameter]
     public ODataExpressionGenerator? ODataExpressionGenerator { get; set; }
 
@@ -91,6 +116,19 @@ public partial class ODataGrid
     /// </summary>
     [Parameter]
     public string? FiltersQueryString { get; set; }
+
+    /// <summary>
+    /// The view to open the grid with, in the format of <see cref="GetView"/>. Anything the grid doesn't have is ignored, so this can be the query string of the page.
+    /// Not used when the page's address has a <see cref="FiltersQueryString"/> parameter.
+    /// </summary>
+    [Parameter]
+    public string? InitialView { get; set; }
+
+    /// <summary>
+    /// Raised with the result of <see cref="GetView"/> when the user or the page changes the view
+    /// </summary>
+    [Parameter]
+    public EventCallback<string> OnViewChanged { get; set; }
 
     [Parameter]
     public Density Density { get; set; } = Density.Compact;
@@ -151,6 +189,14 @@ public partial class ODataGrid
     private bool isFirstDataLoad = true;
     private DataQuery? previousQuery;
 
+    // Unlike previousQuery, this doesn't have the filters that a data service adds to the query it gets
+    private DataQuery? viewQuery;
+    private string? pendingView;
+    private string? lastView;
+    private bool isApplyingView;
+    private int currentPageSize = 50;
+    private int defaultPageSize = 50;
+
     /// <summary>
     /// Forces a data reload using the previously used filters
     /// </summary>
@@ -174,9 +220,96 @@ public partial class ODataGrid
         return previousQuery?.Clone();
     }
 
+    /// <summary>
+    /// Gets the current search, filters, sort, columns and rows per page as a readable query string, to use in a link or to save.
+    /// Leaves out what is the same as the grid's defaults, so the default view is an empty string.
+    /// </summary>
+    /// <remarks>
+    /// Search and filters are only restored when <see cref="UseInlineSearch"/> is false
+    /// </remarks>
+    public string GetView()
+    {
+        if (DateTimeConverter == null)
+        {
+            throw new InvalidOperationException($"{nameof(DateTimeConverter)} is required");
+        }
+
+        return new ODataGridView
+        {
+            SearchText = viewQuery?.SearchText,
+            Filters = viewQuery?.Filters ?? [],
+            Sorts = viewQuery == null || viewQuery.Sorts.SequenceEqual(GetDefaultSorts()) ? null : viewQuery.Sorts,
+            Columns = columnLayout == null || columnLayout.IsDefault ? null : columnLayout.VisibleColumns.ToList(),
+            PageSize = PageSizeOptions == null || currentPageSize == PageSize ? null : currentPageSize
+        }.ToQueryString(filterViewModel, DateTimeConverter);
+    }
+
+    /// <summary>
+    /// Replaces the current search, filters, sort, columns and rows per page with those of a view from <see cref="GetView"/>.
+    /// An empty string restores the grid's defaults. All filters go to the filter bar.
+    /// </summary>
+    public async Task ApplyView(string? view)
+    {
+        if (isFirstDataLoad || gridRef == null || filterViewModel == null)
+        {
+            pendingView = view ?? "";
+            return;
+        }
+
+        if (DateTimeConverter == null)
+        {
+            throw new InvalidOperationException($"{nameof(DateTimeConverter)} is required");
+        }
+
+        var newView = ODataGridView.Parse(view ?? "", filterViewModel, DateTimeConverter);
+
+        // Radzen reloads after each of these changes, so its requests are ignored until the whole view is in place
+        isApplyingView = true;
+        try
+        {
+            filterViewModel.SearchText = newView.SearchText;
+            filterViewModel.Filters = newView.Filters;
+            foreach (var column in gridRef.ColumnsCollection.Where(HasFilter).ToList())
+            {
+                column.ClearFilters();
+            }
+
+            columnLayout?.Reset();
+            if (newView.Columns != null)
+            {
+                columnLayout?.SetVisibleColumns(newView.Columns);
+            }
+            currentPageSize = newView.PageSize is { } pageSize && PageSizeOptions?.Contains(pageSize) == true ? pageSize : PageSize;
+            SetSorts(newView.Sorts ?? GetDefaultSorts());
+
+            // The new columns and page size only reach Radzen when this component renders
+            StateHasChanged();
+            await Task.Yield();
+        }
+        finally
+        {
+            isApplyingView = false;
+        }
+
+        await gridRef.FirstPage(true);
+        await NotifyViewChanged();
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        pendingView = string.IsNullOrEmpty(InitialView) ? null : InitialView;
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
+
+        if (defaultPageSize != PageSize)
+        {
+            defaultPageSize = PageSize;
+            currentPageSize = PageSize;
+        }
 
         if (DateTimeConverter != null && ODataExpressionGenerator == null)
         {
@@ -216,6 +349,7 @@ public partial class ODataGrid
                 var queryModel = DataQuerySerializationModel.Deserialize(Uri.UnescapeDataString(filtersQueryString.ToString()));
                 if (queryModel != null)
                 {
+                    pendingView = null;
                     var oDataQuery = queryModel.ToODataQuery(filterViewModel);
                     filterViewModel.Filters = oDataQuery.Filters;
 
@@ -235,7 +369,14 @@ public partial class ODataGrid
         {
             isFirstDataLoad = false;
 
-            await Reload();
+            if (pendingView != null)
+            {
+                await ApplyView(pendingView);
+            }
+            else
+            {
+                await Reload();
+            }
         }
     }
 
@@ -261,6 +402,13 @@ public partial class ODataGrid
         {
             throw new InvalidOperationException($"Parameter '{nameof(Service)}' is required");
         }
+
+        if (isApplyingView || isFirstDataLoad && pendingView != null)
+        {
+            return;
+        }
+
+        currentPageSize = args.Top ?? currentPageSize;
 
         // Work around Radzen bug where it's not thread safe
         args.Filters = args.Filters?.ToList() ?? [];
@@ -288,7 +436,7 @@ public partial class ODataGrid
             orderBy.Property = orderBy.Property.Replace($"{nameof(GridItem.ListModel)}.", "").Replace($"{nameof(GridItem.ListModel)}/", "");
         }
         searchModel ??= await taskRunningService.Run(() => Service.GetSearchModel());
-        var query = args.ToODataQuery(searchModel);
+        var query = args.ToODataQuery(searchModel, DateTimeConverter);
 
         if (!UseInlineSearch)
         {
@@ -304,6 +452,7 @@ public partial class ODataGrid
 
         UpdateQueryStrings(query);
 
+        var requestedQuery = query.Clone();
         await taskRunningService.Run(async () =>
         {
             var result = await Service.GetModels(query);
@@ -312,8 +461,60 @@ public partial class ODataGrid
         });
 
         previousQuery = query.Clone();
+        viewQuery = requestedQuery;
 
         await OnQueryChanged.InvokeAsync(previousQuery);
+        await NotifyViewChanged();
+    }
+
+    private async Task NotifyViewChanged()
+    {
+        var view = GetView();
+        if (view != lastView)
+        {
+            lastView = view;
+            await OnViewChanged.InvokeAsync(view);
+        }
+    }
+
+    private List<DataQuerySort> GetDefaultSorts()
+        => formFields?.Where(f => f.DefaultSortDirection != SortDirection.None)
+            .Select(f => new DataQuerySort(new DataFieldDefinition(f), f.DefaultSortDirection == SortDirection.Descending))
+            .ToList() ?? [];
+
+    private void SetSorts(List<DataQuerySort> sorts)
+    {
+        if (gridRef == null)
+        {
+            return;
+        }
+
+        var descriptors = sorts.Select(s => new SortDescriptor
+        {
+            Property = $"{nameof(GridItem.ListModel)}.{s.Field.FormFieldDefinition.PropertyName}",
+            SortOrder = s.Descending ? SortOrder.Descending : SortOrder.Ascending
+        }).ToList();
+
+        // OrderBy is what removes the current sort. To end up without any, sort by a column and take that away again.
+        // Radzen restores the default sort of a column that is removed this way, so it has to be one without.
+        var firstProperty = descriptors.FirstOrDefault()?.Property
+            ?? formFields?.Where(f => f.DefaultSortDirection == SortDirection.None).Select(f => $"{nameof(GridItem.ListModel)}.{f.PropertyName}").FirstOrDefault();
+        if (firstProperty == null)
+        {
+            return;
+        }
+
+        gridRef.OrderBy(firstProperty);
+        foreach (var descriptor in descriptors)
+        {
+            gridRef.Sorts.Add(descriptor);
+        }
+        if (descriptors.Count == 0)
+        {
+            var descriptor = new SortDescriptor { Property = firstProperty, SortOrder = SortOrder.Ascending };
+            gridRef.Sorts.Add(descriptor);
+            gridRef.Sorts.Remove(descriptor);
+        }
     }
 
     private async Task LoadSearchSuggestions(LoadDataArgs args)
@@ -469,6 +670,23 @@ public partial class ODataGrid
         }
     }
 
+    private bool HasHeaderFilters => AllowHeaderFilters && gridRef?.ColumnsCollection.Any(HasFilter) == true;
+
+    private async Task ClearFilters()
+    {
+        if (gridRef == null || filterViewModel == null)
+        {
+            return;
+        }
+
+        filterViewModel.Filters = [];
+        foreach (var column in gridRef.ColumnsCollection.Where(HasFilter).ToList())
+        {
+            column.ClearFilters();
+        }
+        await gridRef.FirstPage(true);
+    }
+
     private void UpdateColumnLayout()
     {
         if (!AllowColumnSelection || formFields == null)
@@ -484,12 +702,21 @@ public partial class ODataGrid
         }
     }
 
-    private async Task OnColumnLayoutChanged()
+    // Dropping a column on the actions would move it behind them
+    private static void OnColumnReordering(DataGridColumnReorderingEventArgs<GridItem> args) => args.Cancel = args.ToColumn?.Reorderable != true;
+
+    private async Task OnColumnsChanged()
     {
         if (gridRef == null || columnLayout == null)
         {
             return;
         }
+
+        var columns = columnLayout.Columns
+            .Select(name => (Name: name, Column: gridRef.ColumnsCollection.First(c => c.Property == $"{nameof(GridItem.ListModel)}.{name}")))
+            .OrderBy(c => c.Column.GetOrderIndex())
+            .ToList();
+        columnLayout.SetColumns(columns.Select(c => c.Name).ToList(), columns.Where(c => c.Column.GetVisible()).Select(c => c.Name).ToList());
 
         // Radzen keeps applying the filter of a hidden column, where the user can't see or clear it
         var hiddenFilteredColumns = gridRef.ColumnsCollection
@@ -498,6 +725,7 @@ public partial class ODataGrid
             .ToList();
         if (hiddenFilteredColumns.Count == 0)
         {
+            await NotifyViewChanged();
             return;
         }
 
@@ -506,6 +734,9 @@ public partial class ODataGrid
             column.ClearFilters();
         }
         await gridRef.FirstPage(true);
+
+        // The request is skipped when the filter wasn't part of the query, such as one that was typed but not applied
+        await NotifyViewChanged();
     }
 
     private static bool HasFilter(RadzenDataGridColumn<GridItem> column)

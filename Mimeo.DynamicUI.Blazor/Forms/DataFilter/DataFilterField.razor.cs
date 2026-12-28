@@ -31,14 +31,24 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
             set
             {
                 _selectedFilterOperator = value;
+                var wasPartialText = IsPartialText;
                 Filter.Operator = value?.FilterOperator ?? default;
+                if (wasPartialText && !IsPartialText)
+                {
+                    // Other operators need a complete value, which the text only is when it's a whole GUID
+                    Filter.Value = Filter.Value?.ToString() is { } text && FilterValueConverter.IsGuid(Filter.FilterDefinition)
+                        ? FilterValueConverter.Parse(Filter.FilterDefinition, Filter.Operator.GetValueOrDefault(), text, dateTimeConverter: null)
+                        : null;
+                }
             }
         }
         private FilterOperatorItem? _selectedFilterOperator;
 
         private bool _isNew;
 
-        private bool IsValueless => Filter.Operator is DataFilterOperator.IsNull or DataFilterOperator.IsNotNull or DataFilterOperator.IsEmpty or DataFilterOperator.IsNotEmpty;
+        private bool IsValueless => FilterValueConverter.IsValueless(Filter.Operator);
+
+        private bool IsPartialText => FilterValueConverter.IsPartialText(Filter.FilterDefinition, Filter.Operator, Filter.Value);
 
         protected override void OnInitialized()
         {

@@ -1,6 +1,9 @@
-﻿@if (Visible && FilterViewModel != null && FilterViewModel.Filters.Any())
+﻿@using Mimeo.DynamicUI.Blazor.Extensions
+
+@if (Visible && FilterViewModel != null && (HasFilters || HasOtherFilters))
 {
     <div class="filters">
+        <span class="data-filter-label">@lang.GetValueOrDefault("datafilter_filters")</span>
         @foreach (var item in FilterViewModel.Filters) {
             if (item is DataQueryFilter filter)
             {
@@ -10,6 +13,10 @@
             {
                 <DataFilterGroup Group="@group" OnDelete="@(() => OnFilterDelete(group))" OnChange="@OnChange" ODataExpressionGenerator="ODataExpressionGenerator" />
             }
+        }
+        @if (OnClear.HasDelegate)
+        {
+            <button type="button" class="data-filter-clear" @onclick="@OnClear">@lang.GetValueOrDefault("datafilter_clearall")</button>
         }
     </div>
 }

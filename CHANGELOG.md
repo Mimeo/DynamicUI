@@ -4,15 +4,28 @@
 
 ### Added
 
-- **Column selection in `ODataGrid`**: Set `AllowColumnSelection` to let users show, hide, reorder and reset columns. `DefaultHiddenColumns` lists the columns that start hidden. Hiding a column removes its header filter.
+- **Column selection in `ODataGrid`**: Set `AllowColumnSelection` to let users show and hide columns with Radzen's column picker, and reorder them by dragging their headers. Set `ShowColumnControls` to false to hide those controls and keep the chosen columns. `DefaultHiddenColumns` lists the columns that start hidden. Hiding a column removes its header filter.
 - **Header filters together with the filter bar**: Set `AllowHeaderFilters` to show filters in the column headers when `UseInlineSearch` is false. Rows must match both.
 - **Rows per page**: Added `PageSize` (default 50) and `PageSizeOptions` to `ODataGrid`.
+- **Readable views in `ODataGrid`**: `GetView()` returns the search, filters, sort, columns and rows per page as a query string such as `Name.contains=ann&sort=-Name`, to save or to put in a link. `ApplyView()` and `InitialView` restore it, and `OnViewChanged` reports changes. See the README for the format. `FiltersQueryString` works as before.
+- **Export without import**: Set `AllowImport` to false on `ODataGrid` or `ImportExportButtons` to only show the export button.
+- **"Clear all" in the filter bar**: Removes all filters in the filter bar and the column headers at once. The search text, sort and columns stay.
+- **Toolbar in `ODataGrid`**: `ToolbarContent` shows a page's own content after the grid's buttons. Set `ShowToolbarBelowFilters` to move the buttons from above the search box to the right of the total count.
+
+### Changed
+
+- **Look of `ODataGrid`**: There is now even space between the buttons, search box, filters, total count and grid, and filters in the filter bar are rounded with the value in bold. Every grid is slightly taller above the table.
 
 ### Fixed
 
 - **Filter groups in the filter bar**: `DataQueryFilterGroup` filters loaded from `FiltersQueryString` are now shown, and can be edited or removed. They were applied without being shown.
 - **Null and empty checks in the filter bar**: A filter such as "Is null" loaded from `FiltersQueryString` no longer turns into another operator.
 - **Links to columns that aren't search fields**: A `FiltersQueryString` that sorts or filters by such a column no longer throws an exception.
+- **GUID fields without a value**: A read-only GUID field, such as a filter in the filter bar, now shows nothing when it has no value. It showed a GUID of zeros.
+- **Dates in `ODataGrid` header filters**: A picked date now means that day in the time zone that the column is shown in. It was read as UTC, so in the Americas "Equals" searched the day before.
+- **Repeated requests**: Queries with equal filter values, such as numbers and dates, are now seen as equal, so `ODataGrid` skips a request that would return the same rows.
+- **Links with some header filters**: A `FiltersQueryString` with part of a GUID, a date for a `DateSearchFieldDefinition`, or a single value for a list no longer throws an exception.
+- **Filters repeated in exports**: `DataPageEnumerable` now passes a copy of the query for each page. Filters that a data service added to the query used to pile up with every page.
 - **Filter bar cleared on re-render**: `ODataGrid` now keeps the search text and filters when its parent component re-renders.
 
 ## [2.1.2]

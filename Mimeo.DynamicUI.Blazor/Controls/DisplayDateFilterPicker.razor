@@ -3,7 +3,7 @@
 
 @if (ReadOnly)
 {
-    <span>@DisplayValueStringDateOnly</span>
+    <span>@ReadOnlyText</span>
 }
 else
 {
@@ -38,18 +38,23 @@ else
     [Parameter]
     public DateDisplayMode DisplayMode { get; set; }
 
+    // A relative date that comes from a link has no calculated date
+    private string ReadOnlyText => Value is { Date: null, Option: not DateFilterOption.Exact }
+        ? string.Format(lang.GetValueOrDefault("datefilteroption_" + Value.Option.ToString("f").ToLower()), Value.DaysToAdd)
+        : DisplayValueStringDateOnly;
+
     private string DisplayValueStringDateOnly => DisplayValue?.ToString(_formatDateOnly) ?? "";
 
     private DateTime? DisplayValue
     {
         get
         {
-            if (!Value!.Date.HasValue)
+            if (Value?.Date is not { } date)
             {
                 return null;
             }
 
-            return dateTimeConverter.UtcToDisplay(Value!.Date.Value, DisplayMode);
+            return dateTimeConverter.UtcToDisplay(date, DisplayMode);
         }
     }
 
@@ -87,6 +92,10 @@ else
     {
         if (Value is null)
         {
+            if (ReadOnly)
+            {
+                return;
+            }
             Value = new DateFilter(DateFilterOption.Today);
         }
 

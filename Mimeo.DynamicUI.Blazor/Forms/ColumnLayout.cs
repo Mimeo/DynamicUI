@@ -3,7 +3,7 @@
 /// <summary>
 /// The order and visibility of a grid's columns, identified by property name
 /// </summary>
-public class ColumnLayout
+internal class ColumnLayout
 {
     public ColumnLayout(IEnumerable<string> columns, IEnumerable<string>? hiddenByDefault = null)
     {
@@ -32,25 +32,34 @@ public class ColumnLayout
     public bool IsVisible(string column) => !hidden.Contains(column);
 
     /// <summary>
-    /// Whether the column can be hidden. The last visible column can't be.
+    /// The visible columns in display order
     /// </summary>
-    public bool CanHide(string column) => IsVisible(column) && order.Count - hidden.Count > 1;
+    public IEnumerable<string> VisibleColumns => order.Where(IsVisible);
+
+    /// <summary>
+    /// Whether the visible columns are the default ones in the default order
+    /// </summary>
+    public bool IsDefault => VisibleColumns.SequenceEqual(defaultOrder.Where(c => !defaultHidden.Contains(c)));
 
     public int IndexOf(string column) => order.IndexOf(column);
 
-    public void Show(string column) => hidden.Remove(column);
-
-    public void Hide(string column)
+    /// <summary>
+    /// Shows only the given columns, in the given order
+    /// </summary>
+    public void SetVisibleColumns(IReadOnlyCollection<string> visible)
     {
-        if (CanHide(column))
-        {
-            hidden.Add(column);
-        }
+        order = [.. visible, .. defaultOrder.Except(visible)];
+        hidden = defaultOrder.Except(visible).ToHashSet();
     }
 
-    public void MoveUp(string column) => Move(column, -1);
-
-    public void MoveDown(string column) => Move(column, 1);
+    /// <summary>
+    /// Sets the order of all columns, and which of them are visible
+    /// </summary>
+    public void SetColumns(IReadOnlyCollection<string> columns, IReadOnlyCollection<string> visible)
+    {
+        order = [.. columns];
+        hidden = columns.Except(visible).ToHashSet();
+    }
 
     public void Reset()
     {
@@ -63,16 +72,4 @@ public class ColumnLayout
     /// </summary>
     internal bool HasSameDefaults(ColumnLayout other)
         => defaultOrder.SequenceEqual(other.defaultOrder) && defaultHidden.SetEquals(other.defaultHidden);
-
-    private void Move(string column, int offset)
-    {
-        var index = order.IndexOf(column);
-        var newIndex = index + offset;
-        if (index < 0 || newIndex < 0 || newIndex >= order.Count)
-        {
-            return;
-        }
-
-        (order[index], order[newIndex]) = (order[newIndex], order[index]);
-    }
 }

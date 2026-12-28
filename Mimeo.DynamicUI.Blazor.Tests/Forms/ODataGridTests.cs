@@ -16,14 +16,14 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
     public class ODataGridTests
     {
         [Fact]
-        public void Defaults_ShowNoHeaderFiltersOrColumnPanelBesideTheFilterBar()
+        public void Defaults_ShowNoHeaderFiltersOrColumnPickerBesideTheFilterBar()
         {
             using var context = CreateContext();
 
             var grid = RenderGrid(context, new ItemService());
 
             grid.FindAll("form.rz-grid-filter").Should().BeEmpty();
-            grid.FindComponents<ColumnPanel>().Should().BeEmpty();
+            grid.FindAll(".rz-column-picker, .rz-column-drag").Should().BeEmpty();
             GetHeaders(grid).Should().Equal("Name", "City", "Note");
         }
 
@@ -126,7 +126,7 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
         }
 
         [Fact]
-        public void ColumnPanel_ShowsHidesAndMovesColumns()
+        public void Columns_CanBeShownHiddenAndMoved()
         {
             using var context = CreateContext();
             var grid = RenderGrid(context, new ItemService(), p => p
@@ -137,11 +137,37 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
 
             ToggleColumn(grid, "Note");
             ToggleColumn(grid, "City");
-            grid.Find("[aria-label='Move up: Note']").Click();
-            grid.Find("[aria-label='Move up: Note']").Click();
+            DragColumn(grid, "Note", "Name");
+            DragColumn(grid, "Name", "actions");
 
             GetHeaders(grid).Should().Equal("Note", "Name", "actions");
             grid.FindAll("tbody td")[1].TextContent.Should().Contain("Ann");
+        }
+
+        [Fact]
+        public void ShowColumnControls_HidesThePickerButKeepsTheColumns()
+        {
+            using var context = CreateContext();
+            var grid = RenderGrid(context, new ItemService(), p => p.Add(g => g.AllowColumnSelection, true).Add(g => g.ShowColumnControls, false));
+            grid.FindAll(".rz-column-picker, .rz-column-drag").Should().BeEmpty();
+
+            grid.Render(p => p.Add(g => g.ShowColumnControls, true));
+            ToggleColumn(grid, "Note");
+            DragColumn(grid, "City", "Name");
+            grid.Render(p => p.Add(g => g.ShowColumnControls, false));
+
+            grid.FindAll(".rz-column-picker, .rz-column-drag").Should().BeEmpty();
+            GetHeaders(grid).Should().Equal("City", "Name");
+        }
+
+        [Fact]
+        public void HidingColumnsByDefault_ShowsAllWhenNoneWouldBeLeft()
+        {
+            using var context = CreateContext();
+
+            var grid = RenderGrid(context, new ItemService(), p => p.Add(g => g.AllowColumnSelection, true).Add(g => g.DefaultHiddenColumns, ["Name", "City", "Note"]));
+
+            GetHeaders(grid).Should().Equal("Name", "City", "Note");
         }
 
         [Fact]
@@ -156,6 +182,52 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             ToggleColumn(grid, "City");
 
             GetFilterText(service.LastQuery).Should().Equal("Name Contains Ann");
+        }
+
+        [Fact]
+        public void HidingColumn_ReportsTheViewWhenItsHeaderFilterWasNotApplied()
+        {
+            using var context = CreateContext();
+            var views = new List<string>();
+            var grid = RenderGrid(context, new ItemService(), p => p
+                .Add(g => g.AllowHeaderFilters, true)
+                .Add(g => g.AllowColumnSelection, true)
+                .Add(g => g.OnViewChanged, EventCallback.Factory.Create<string>(this, views.Add)));
+            GetHeaderFilter(grid, "City").QuerySelector("input.rz-textbox")!.Change("Paris");
+            views.Clear();
+
+            ToggleColumn(grid, "City");
+
+            views.Should().Equal("columns=Name,Note");
+        }
+
+        [Theory]
+        [InlineData(true, "export,import")]
+        [InlineData(false, "export")]
+        public void AllowImport_DecidesWhetherImportIsShownBesideExport(bool allowImport, string expected)
+        {
+            using var context = CreateContext();
+
+            var grid = RenderGrid(context, new ItemService(), p => p
+                .Add(g => g.ImportExportDataService, new ItemExportService())
+                .Add(g => g.DisableImportExportRoleCheck, true)
+                .Add(g => g.AllowImport, allowImport));
+
+            var buttons = grid.FindAll("button").Select(b => b.TextContent.Trim().ToLower()).Where(t => t is "export" or "import");
+            string.Join(',', buttons).Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData(false, 0)]
+        [InlineData(true, 1)]
+        public void ShowToolbarBelowFilters_MovesTheButtonsNextToTheTotalCount(bool below, int expectedBesideCount)
+        {
+            using var context = CreateContext();
+
+            var grid = RenderGrid(context, new ItemService(), p => p.Add(g => g.ToolbarContent, "<i class=\"content\"></i>").Add(g => g.ShowToolbarBelowFilters, below));
+
+            grid.FindAll(".content").Should().ContainSingle();
+            grid.FindAll(".grid-toolbar-row .content").Should().HaveCount(expectedBesideCount);
         }
 
         private static IRenderedComponent<ODataGrid> RenderGrid(BunitContext context, ItemService service, Action<ComponentParameterCollectionBuilder<ODataGrid>>? configure = null)
@@ -176,13 +248,22 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
 
         private static void ApplyHeaderFilter(IRenderedComponent<ODataGrid> grid, string column, string value)
         {
-            IElement GetForm() => grid.FindAll("th").Single(h => GetTitle(h) == column).QuerySelector("form.rz-grid-filter")!;
-            GetForm().QuerySelector("input.rz-textbox")!.Change(value);
-            GetForm().Submit();
+            GetHeaderFilter(grid, column).QuerySelector("input.rz-textbox")!.Change(value);
+            GetHeaderFilter(grid, column).Submit();
         }
 
+        private static IElement GetHeaderFilter(IRenderedComponent<ODataGrid> grid, string column)
+            => grid.FindAll("th").Single(h => GetTitle(h) == column).QuerySelector("form.rz-grid-filter")!;
+
         private static void ToggleColumn(IRenderedComponent<ODataGrid> grid, string title)
-            => grid.FindAll(".column-panel-row").Single(r => r.QuerySelector("label > span")!.TextContent == title).QuerySelector(".rz-chkbox-box")!.Click();
+            => grid.FindAll(".rz-multiselect-item").Single(i => i.TextContent.Trim() == title).Click();
+
+        private static void DragColumn(IRenderedComponent<ODataGrid> grid, string title, string target)
+        {
+            IElement GetHeader(string text) => grid.FindAll("th").Single(h => GetTitle(h) == text);
+            GetHeader(title).QuerySelector(".rz-column-drag")!.MouseDown();
+            GetHeader(target).MouseUp();
+        }
 
         private static IEnumerable<string> GetHeaders(IRenderedComponent<ODataGrid> grid) => grid.FindAll("th").Select(GetTitle);
 
@@ -251,6 +332,15 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
                 yield return FormField(() => Name);
                 yield return FormField(() => City);
             }
+        }
+
+        private class ItemExportService : IImportExportDataService
+        {
+            public IEnumerable<ImportExportDataType> SupportedDataTypes => [ImportExportDataType.CSV];
+
+            public Type GetImportModelType(ImportExportDataType dataType) => throw new NotSupportedException();
+            public Task ImportData(ImportEventArgs<object?> args) => throw new NotSupportedException();
+            public Task<byte[]> ExportData(ImportExportDataType dataType, DataQuery searchParameters) => throw new NotSupportedException();
         }
 
         private class ItemService : IDataService<Item>

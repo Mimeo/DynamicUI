@@ -8,29 +8,35 @@
 @inject TaskRunningService taskRunningService
 
 
-<RadzenStack AlignItems="AlignItems.Start" Orientation="Orientation.Horizontal" Gap="2">
-    <RadzenButton Visible="CanCreate" Text="@lang.GetValueOrDefault("add")" Click="@(async args => await OpenEditDialogAsync())"></RadzenButton>
+@{
+    RenderFragment toolbar = @<RadzenStack AlignItems="AlignItems.Start" Orientation="Orientation.Horizontal" Gap="2">
+        <RadzenButton Visible="CanCreate" Text="@lang.GetValueOrDefault("add")" Click="@(async args => await OpenEditDialogAsync())"></RadzenButton>
 
-    @if (ImportExportDataService != null) 
-    {
-        <ImportExportButtons 
-        ImportExportDataService="@ImportExportDataService"
-        ExportFilter="@previousQuery"
-        ImportExportRole="@ImportExportRole"
-        DisableImportExportRoleCheck="@DisableImportExportRoleCheck"
-        OnImportComplete="@OnImportComplete" />
-    }
+        @if (ImportExportDataService != null) 
+        {
+            <ImportExportButtons 
+            ImportExportDataService="@ImportExportDataService"
+            ExportFilter="@previousQuery"
+            ImportExportRole="@ImportExportRole"
+            DisableImportExportRoleCheck="@DisableImportExportRoleCheck"
+            AllowImport="@AllowImport"
+            OnImportComplete="@OnImportComplete" />
+        }
 
-    @if (columnLayout != null && formFields != null)
-    {
-        <ColumnPanel Layout="@columnLayout" Fields="@formFields" OnChange="@OnColumnLayoutChanged" />
-    }
-</RadzenStack>
+        @ToolbarContent
+    </RadzenStack>;
+}
 
-@if (filterViewModel != null)
+<div class="odata-grid">
+@if (!ShowToolbarBelowFilters)
+{
+    @toolbar
+}
+
+@if (filterViewModel != null && !UseInlineSearch)
 {
     <RadzenStack Orientation="Orientation.Vertical" Gap="0.5rem" AlignItems="AlignItems.Start" JustifyContent="JustifyContent.SpaceBetween">
-        <RadzenStack Orientation="Orientation.Horizontal" Visible="!UseInlineSearch" Style="width: 100%">
+        <RadzenStack Orientation="Orientation.Horizontal" Style="width: 100%">
 
             @if (SupportsSearchText)
             {
@@ -58,9 +64,19 @@
     </RadzenStack>
 }
 
-<DataFilterList @ref=_dataFilter Visible=@(!UseInlineSearch) OnChange="@OnDataFilterChange" FilterViewModel="filterViewModel" ODataExpressionGenerator="ODataExpressionGenerator" />
+<DataFilterList @ref=_dataFilter Visible=@(!UseInlineSearch) OnChange="@OnDataFilterChange" OnClear="@ClearFilters" HasOtherFilters="@HasHeaderFilters" FilterViewModel="filterViewModel" ODataExpressionGenerator="ODataExpressionGenerator" />
 
-<RadzenLabel>@string.Format(lang.GetValueOrDefault("grid_totalcount"), count)</RadzenLabel>
+@if (ShowToolbarBelowFilters)
+{
+    <RadzenStack class="grid-toolbar-row" Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap">
+        <RadzenLabel>@string.Format(lang.GetValueOrDefault("grid_totalcount"), count)</RadzenLabel>
+        @toolbar
+    </RadzenStack>
+}
+else
+{
+    <RadzenLabel>@string.Format(lang.GetValueOrDefault("grid_totalcount"), count)</RadzenLabel>
+}
 
 <CustomRadzenDataGrid @ref="@gridRef"
 TItem="GridItem"
@@ -69,11 +85,16 @@ Count="@count"
 LoadData="LoadData"
 AllowPaging="true"
 PagerPosition="PagerPosition.TopAndBottom"
-PageSize="@PageSize"
+PageSize="@currentPageSize"
 PageSizeOptions="@PageSizeOptions"
 AllowSorting="true"
 AllowFiltering="@(UseInlineSearch || AllowHeaderFilters)"
 AllowColumnResize="true"
+AllowColumnPicking="@(columnLayout != null && ShowColumnControls)"
+AllowColumnReorder="@(columnLayout != null && ShowColumnControls)"
+PickedColumnsChanged="@OnColumnsChanged"
+ColumnReordering="@OnColumnReordering"
+ColumnReordered="@OnColumnsChanged"
 Responsive="IsSmall"
 Density="@Density">
     <Columns>
@@ -95,7 +116,7 @@ Density="@Density">
                     </Template>
                 </CustomRadzenDataGridColumn>
             }
-            <RadzenDataGridColumn Visible="@GetActionsMenuVisibility()" OrderIndex="@(columnLayout?.Columns.Count)" TItem="GridItem" Title="@lang.GetValueOrDefault("actions")" TextAlign="TextAlign.Center" Sortable="false" Filterable="false">
+            <RadzenDataGridColumn Visible="@GetActionsMenuVisibility()" OrderIndex="@(columnLayout?.Columns.Count)" TItem="GridItem" Title="@lang.GetValueOrDefault("actions")" Pickable="false" Reorderable="false" TextAlign="TextAlign.Center" Sortable="false" Filterable="false">
                 <Template Context="item">
                     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25em">
                         @foreach (var action in CustomRowActions)
@@ -132,6 +153,7 @@ Density="@Density">
         }
     </Columns>
 </CustomRadzenDataGrid>
+</div>
 
 <RadzenMediaQuery Query="(min-width: 992px)" Change="@(matches => IsLarge = matches)" />
 <RadzenMediaQuery Query="(max-width: 767.98px)" Change="@(matches => IsSmall = matches)" />

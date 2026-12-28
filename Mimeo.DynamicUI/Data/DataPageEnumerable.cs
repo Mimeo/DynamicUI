@@ -11,14 +11,10 @@
             return async continuationToken =>
             {
                 var skip = continuationToken as int? ?? 0;
-                var newArgs = new DataQuery
-                {
-                    Filter = args.Filter,
-                    Sorts = args.Sorts,
-                    SearchText = args.SearchText,
-                    Skip = skip,
-                    Top = args.Top ?? 250
-                };
+                // Data services can add filters to the query they get, which shouldn't carry over to the next page
+                var newArgs = args.Clone();
+                newArgs.Skip = skip;
+                newArgs.Top = args.Top ?? 250;
 
                 var results = await query(newArgs);
                 if (results?.Count == 0 || results?.Value == null || !results.Value.Any())

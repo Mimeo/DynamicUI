@@ -12,6 +12,18 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
         [Parameter]
         public EventCallback OnChange { get; set; }
 
+        /// <summary>
+        /// Raised when the user wants to remove all filters. The link for that is only shown when this is set.
+        /// </summary>
+        [Parameter]
+        public EventCallback OnClear { get; set; }
+
+        /// <summary>
+        /// Whether there are filters that this list doesn't show but <see cref="OnClear"/> removes
+        /// </summary>
+        [Parameter]
+        public bool HasOtherFilters { get; set; }
+
         [Parameter]
         public bool Visible { get; set; } = true;
 

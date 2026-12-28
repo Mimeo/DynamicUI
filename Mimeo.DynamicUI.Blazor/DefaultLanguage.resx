@@ -135,6 +135,12 @@
   <data name="datafilter_and" xml:space="preserve">
     <value>and</value>
   </data>
+  <data name="datafilter_clearall" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="datafilter_filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
   <data name="datafilter_or" xml:space="preserve">
     <value>or</value>
   </data>
@@ -257,18 +263,6 @@
   </data>
   <data name="generateguid" xml:space="preserve">
     <value>Generate GUID</value>
-  </data>
-  <data name="grid_columns" xml:space="preserve">
-    <value>Columns</value>
-  </data>
-  <data name="grid_columns_movedown" xml:space="preserve">
-    <value>Move down</value>
-  </data>
-  <data name="grid_columns_moveup" xml:space="preserve">
-    <value>Move up</value>
-  </data>
-  <data name="grid_columns_reset" xml:space="preserve">
-    <value>Reset to default</value>
   </data>
   <data name="grid_no_results" xml:space="preserve">
     <value>No results to display.</value>

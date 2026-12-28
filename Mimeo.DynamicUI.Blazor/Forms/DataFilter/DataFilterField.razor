@@ -7,7 +7,16 @@
         @(SelectedFilterOperator?.Label ?? "??")
         @if (!IsValueless)
         {
-            <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" />
+            <span class="data-filter-field-value">
+                @if (IsPartialText)
+                {
+                    @Filter.Value
+                }
+                else
+                {
+                    <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" />
+                }
+            </span>
         }
     </button>
     <button class="data-filter-field-secondary" @onclick="@OnDelete">
@@ -20,7 +29,14 @@
         <RadzenDropDown TValue="FilterOperatorItem" Data="_filterOperators" @bind-Value=SelectedFilterOperator TextProperty="Label" />
         @if (!IsValueless)
         {
-            <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" />
+            @if (IsPartialText)
+            {
+                <RadzenTextBox Value="@Filter.Value?.ToString()" ValueChanged="@((string value) => Filter.Value = value)" />
+            }
+            else
+            {
+                <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" />
+            }
         }
         <RadzenButton Text="@lang.GetValueOrDefault("save")" Click="@OnSave" />
     </div>

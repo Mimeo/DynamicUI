@@ -31,6 +31,13 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
 
         internal DataFieldDefinition GetField(string? oDataPath) => AvailableSearchFields.Concat(ListFields).First(f => f.ODataPath == oDataPath);
 
+        /// <summary>
+        /// Finds a field that users can filter by, ignoring case
+        /// </summary>
+        internal DataFieldDefinition? FindField(string oDataPath)
+            => AvailableSearchFields.Concat(ListFields.Where(f => f.FormFieldDefinition.Filterable))
+                .FirstOrDefault(f => string.Equals(f.ODataPath, oDataPath, StringComparison.OrdinalIgnoreCase));
+
         private static IEnumerable<DataFieldDefinition> Flatten(IEnumerable<DataFieldDefinition> formFieldDefinitions)
         {
             foreach (var formFieldDefinition in formFieldDefinitions)
