@@ -120,6 +120,25 @@ internal static class FilterValueConverter
         return JsonSerializer.Deserialize(json, field.FormFieldDefinition.SearchFieldType ?? field.FormFieldDefinition.PropertyType);
     }
 
+    /// <summary>
+    /// Whether a filter on a date and time finds whole days, so that its time means nothing to the user
+    /// </summary>
+    public static bool IsWholeDay(DataFieldDefinition field, DataFilterOperator? filterOperator, object? value, IDateTimeConverter dateTimeConverter)
+    {
+        DateTime? utc = value switch
+        {
+            DateTime dateTime => dateTime,
+            DateTimeOffset dateTimeOffset => dateTimeOffset.UtcDateTime,
+            _ => null
+        };
+
+        // "Equals" finds the whole day whatever the time is
+        return field.FormFieldDefinition.Type == FormFieldType.DateTime
+            && utc.HasValue
+            && (filterOperator == DataFilterOperator.Equals
+                || dateTimeConverter.UtcToDisplay(utc.Value, GetDisplayMode(field)).TimeOfDay == TimeSpan.Zero);
+    }
+
     private static bool IsTextSearch(DataFilterOperator? filterOperator)
         => filterOperator is DataFilterOperator.Contains or DataFilterOperator.DoesNotContain or DataFilterOperator.StartsWith or DataFilterOperator.EndsWith;
 

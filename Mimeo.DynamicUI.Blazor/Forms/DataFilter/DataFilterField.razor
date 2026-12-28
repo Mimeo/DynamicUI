@@ -1,5 +1,6 @@
 ﻿@using Mimeo.DynamicUI.Blazor.Extensions
 @using Mimeo.DynamicUI.Extensions
+@inject IDateTimeConverter dateTimeConverter
 
 <div @ref=_customSplitButton class="data-filter-field">
     <button class="data-filter-field-primary" @onclick="@(() => _popup!.ToggleAsync(_customSplitButton))">
@@ -11,6 +12,10 @@
                 @if (IsPartialText)
                 {
                     @Filter.Value
+                }
+                else if (IsWholeDay)
+                {
+                    <DateTimeField Definition="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" ShowTime="false" />
                 }
                 else
                 {

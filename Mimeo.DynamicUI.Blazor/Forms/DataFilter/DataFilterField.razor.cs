@@ -53,6 +53,8 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
 
         private bool IsPartialText => FilterValueConverter.IsPartialText(Filter.FilterDefinition, Filter.Operator, Filter.Value);
 
+        private bool IsWholeDay => FilterValueConverter.IsWholeDay(Filter.FilterDefinition, Filter.Operator, Filter.Value, dateTimeConverter);
+
         protected override void OnInitialized()
         {
             // OnParametersSet gives new filters an operator, so this has to be checked first

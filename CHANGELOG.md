@@ -20,7 +20,7 @@
 - **Row actions in `ODataGrid`**: The buttons are now centered below the header of their column. They were on the left.
 - **Look of `ODataGrid`**: There is now even space between the buttons, search box, filters, total count and grid, and filters in the filter bar are rounded with the value in bold. Every grid is slightly taller above the table.
 - **Encoding of CSV exports**: CSV files now start with a UTF-8 byte order mark, so that Excel shows accented letters correctly.
-- **Date filters without a time**: "Less than or equal", "Greater than" and "Not equal" now treat midnight in the field's time zone as the whole day, as "Equals" already did. "Less than or equal to January 31" now includes January 31. Every date filter written by `ODataExpressionGenerator` can return different rows.
+- **Date filters without a time**: "Less than or equal", "Greater than" and "Not equal" now treat midnight in the field's time zone as the whole day, as "Equals" already did. "Less than or equal to January 31" now includes January 31. Every date filter written by `ODataExpressionGenerator` can return different rows. The filter bar shows these dates without a time.
 - **`GetQuery()` in `ODataGrid`**: Now returns null while data is loading and after a failed request. It returned the query of the last request that succeeded.
 
 ### Fixed

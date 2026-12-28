@@ -241,6 +241,9 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
         [InlineData("Colors.contains=re", "re")]
         [InlineData("Shipped.from=sevenDaysAgo", "datefilteroption_sevendaysago")]
         [InlineData("Shipped.to=-3days", "-3 days")]
+        [InlineData("Packed.to=2026-01-31", "2026-01-31")]
+        [InlineData("Packed.to=2026-01-31T08:30:00", "2026-01-31 08:30")]
+        [InlineData("Packed=2026-01-31T08:30:00", "2026-01-31")]
         public void OpeningAView_ShowsTheValueInTheFilterBar(string view, string expected)
         {
             using var context = CreateContext();
@@ -449,6 +452,8 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             public LocalizedString this[string name] => name switch
             {
                 "datefilteroption_xdaysfromnow" => new LocalizedString(name, "{0} days"),
+                "datetimeformat" => new LocalizedString(name, "yyyy-MM-dd HH:mm"),
+                "datetimeformat_dateonly" => new LocalizedString(name, "yyyy-MM-dd"),
                 _ when name.StartsWith("product_") => new LocalizedString(name, char.ToUpper(name[8]) + name[9..]),
                 _ => new LocalizedString(name, name)
             };
@@ -502,7 +507,7 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
                 yield return FormField(FormFieldType.Custom, () => Status);
                 yield return FormField(FormFieldType.DateTime, () => Created);
                 yield return new DateSearchFieldDefinition(() => Shipped, DateDisplayMode.ServerLocal);
-                yield return new DateTimeFieldDefinition(() => Packed) { DisplayMode = DateDisplayMode.ServerLocal };
+                yield return new DateTimeFieldDefinition(() => Packed) { DisplayMode = DateDisplayMode.ServerLocal, ShowTime = true };
             }
         }
 
