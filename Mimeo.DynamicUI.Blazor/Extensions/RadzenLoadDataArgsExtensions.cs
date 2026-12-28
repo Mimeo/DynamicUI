@@ -1,5 +1,6 @@
 ﻿using Mimeo.DynamicUI.Data;
 using Radzen;
+using System.Collections;
 
 namespace Mimeo.DynamicUI.Blazor.Extensions
 {
@@ -23,17 +24,10 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
                 if (formFieldDefinition == null)
                 {
                     // Attempt to guess if we can't find it
-                    formFieldDefinition = new FormFieldDefinition(className: "", filter.FilterValue?.GetType() ?? typeof(string), filter.Property);
+                    formFieldDefinition = new FormFieldDefinition(className: "", (filter.FilterValue ?? filter.SecondFilterValue)?.GetType() ?? typeof(string), filter.Property);
                 }
 
-                if (filter.FilterValue != null)
-                {
-                    query.Filters.Add(new DataQueryFilter(new DataFieldDefinition(formFieldDefinition), ToDataFilterOperator(filter.FilterOperator), filter.FilterValue));
-                }
-                if (filter.SecondFilterValue != null)
-                {
-                    query.Filters.Add(new DataQueryFilter(new DataFieldDefinition(formFieldDefinition), ToDataFilterOperator(filter.SecondFilterOperator), filter.SecondFilterValue));
-                }
+                query.Filters.AddRange(ToDataQueryFilters(filter, new DataFieldDefinition(formFieldDefinition)));
             }
             foreach (var sort in args.Sorts ?? [])
             {
@@ -84,14 +78,7 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
                     continue;
                 }
 
-                if (filter.FilterValue != null)
-                {
-                    query.Filters.Add(new DataQueryFilter(new DataFieldDefinition(getFormField(filter.Property, filter.FilterValue)), ToDataFilterOperator(filter.FilterOperator), filter.FilterValue));
-                }
-                if (filter.SecondFilterValue != null)
-                {
-                    query.Filters.Add(new DataQueryFilter(new DataFieldDefinition(getFormField(filter.Property, filter.SecondFilterValue)), ToDataFilterOperator(filter.SecondFilterOperator), filter.SecondFilterValue));
-                }
+                query.Filters.AddRange(ToDataQueryFilters(filter, new DataFieldDefinition(getFormField(filter.Property, filter.FilterValue ?? filter.SecondFilterValue))));
             }
 
             foreach (var sort in args.Sorts ?? [])
@@ -107,6 +94,60 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
         }
 
         public static DataQuery ToODataQuery<TViewModel>(this LoadDataArgs args) => ToODataQuery(args, typeof(TViewModel));
+
+        private static List<DataQueryFilterBase> ToDataQueryFilters(FilterDescriptor filter, DataFieldDefinition field)
+        {
+            var conditions = new List<DataQueryFilterBase>();
+            AddCondition(filter.FilterOperator, filter.FilterValue);
+            AddCondition(filter.SecondFilterOperator, filter.SecondFilterValue);
+
+            if (conditions.Count > 1 && filter.LogicalFilterOperator == LogicalFilterOperator.Or)
+            {
+                // Grouped so that "or" only applies to this column, and not to the filters on other columns
+                return [new DataQueryFilterGroup { FiltersConjunction = DataFilterConjunction.Or, Filters = conditions }];
+            }
+
+            return conditions;
+
+            void AddCondition(FilterOperator filterOperator, object? value)
+            {
+                if (IsValueless(filterOperator))
+                {
+                    if (!CanCheck(field, filterOperator))
+                    {
+                        return;
+                    }
+
+                    // Radzen can still hold the value of the operator that was selected before this one
+                    value = null;
+                }
+                else if (value == null)
+                {
+                    return;
+                }
+
+                conditions.Add(new DataQueryFilter(field, ToDataFilterOperator(filterOperator), value));
+            }
+        }
+
+        private static bool IsValueless(FilterOperator filterOperator)
+            => filterOperator is FilterOperator.IsNull or FilterOperator.IsNotNull or FilterOperator.IsEmpty or FilterOperator.IsNotEmpty;
+
+        /// <summary>
+        /// Whether OData can run the null or empty check on the field. Radzen also offers these checks for lists,
+        /// and offers empty checks for text columns that are filtered as another type.
+        /// </summary>
+        private static bool CanCheck(DataFieldDefinition field, FilterOperator filterOperator)
+        {
+            var filterType = field.FormFieldDefinition.FilterType ?? field.FormFieldDefinition.PropertyType;
+            if (filterType == typeof(string))
+            {
+                return true;
+            }
+
+            return filterOperator is FilterOperator.IsNull or FilterOperator.IsNotNull
+                && !typeof(IEnumerable).IsAssignableFrom(filterType);
+        }
 
         private static DataFilterOperator ToDataFilterOperator(FilterOperator filterOperator)
         {

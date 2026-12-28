@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.2]
+
+### Fixed
+
+- **Grid header filters without a value**: "Is null", "Is not null", "Is empty" and "Is not empty" are no longer dropped, in either half of a two-part filter. `ODataExpressionGenerator` also writes them for every non-collection field type (empty checks are for text only). Checks that a column's type can't use, such as "Is empty" on a list, are still ignored.
+- **"Or" in grid header filters**: Two conditions joined with "Or" are now sent as an `Or` `DataQueryFilterGroup` instead of being combined with "And".
+- **Partial searches on GUID fields**: "Contains", "Does not contain", "Starts with" and "Ends with" now compare the GUID as text. They used to produce an invalid filter.
+
+### Upgrade notes
+
+- **Data services that read `DataQuery.Filters` themselves**: A header filter can now be a `DataQueryFilterGroup` ("Or"), or a `DataQueryFilter` whose `Value` is null (null and empty checks). Services that use `ODataExpressionGenerator` don't need to change.
+- **Null and empty checks built in code or saved**: `ODataExpressionGenerator` used to skip these when they had no value. They now apply, so the same query may return fewer rows.
+
 ## [2.1.1]
 
 ### Fixed
