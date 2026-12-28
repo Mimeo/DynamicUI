@@ -108,6 +108,25 @@ public partial class ODataGrid
     [Parameter]
     public bool ShowToolbarBelowFilters { get; set; }
 
+    /// <summary>
+    /// Whether to wrap text that doesn't fit its column instead of cutting it off, and to show rows as cards when the grid itself is narrow.
+    /// Otherwise rows are only shown as cards on small screens, even when a sidebar leaves little space on a larger one.
+    /// </summary>
+    [Parameter]
+    public bool FitToWidth { get; set; }
+
+    /// <summary>
+    /// The width of the column with the row actions, as a CSS length. If null, it's as wide as the other columns.
+    /// </summary>
+    [Parameter]
+    public string? ActionsColumnWidth { get; set; }
+
+    /// <summary>
+    /// Content to show instead of the default message when there are no rows
+    /// </summary>
+    [Parameter]
+    public RenderFragment? EmptyContent { get; set; }
+
     [Parameter]
     public ODataExpressionGenerator? ODataExpressionGenerator { get; set; }
 
@@ -671,6 +690,18 @@ public partial class ODataGrid
     }
 
     private bool HasHeaderFilters => AllowHeaderFilters && gridRef?.ColumnsCollection.Any(HasFilter) == true;
+
+    /// <summary>
+    /// Clears the search text and all filters. The sort, columns and rows per page stay.
+    /// </summary>
+    public async Task ClearSearchAndFilters()
+    {
+        if (filterViewModel != null)
+        {
+            filterViewModel.SearchText = null;
+        }
+        await ClearFilters();
+    }
 
     private async Task ClearFilters()
     {

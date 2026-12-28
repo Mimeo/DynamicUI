@@ -362,6 +362,9 @@ Other parameters of note:
 - AllowImport - if false, only the export button of ImportExportDataService is shown. Defaults to true.
 - ToolbarContent - content to show after the grid's own buttons.
 - ShowToolbarBelowFilters - if true, the buttons are shown to the right of the total count instead of above the search box.
+- FitToWidth - if true, text that doesn't fit its column wraps instead of being cut off, and rows are shown as cards when the grid is at most 800 pixels wide. Otherwise cards depend on the width of the window.
+- ActionsColumnWidth - the width of the column with the row actions. If not set, it's as wide as the other columns.
+- EmptyContent - content to show instead of the default message when there are no rows. ClearSearchAndFilters() can be called from a button in it.
 - InitialView/OnViewChanged - see below.
 - PageSize - the number of rows per page. Defaults to 50.
 - PageSizeOptions - the numbers of rows per page that users can choose from. If not set, users can't change it.

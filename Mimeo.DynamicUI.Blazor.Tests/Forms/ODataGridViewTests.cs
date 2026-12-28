@@ -150,6 +150,21 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
         }
 
         [Fact]
+        public async Task ClearSearchAndFilters_KeepsTheRestOfTheView()
+        {
+            using var context = CreateContext();
+            var service = new ProductService();
+            var grid = RenderGrid(context, service, p => p.Add(g => g.InitialView, "q=x&Quantity=1&sort=Name"));
+            ApplyHeaderFilter(grid, "Name", "Cup");
+            service.Requests.Clear();
+
+            await grid.InvokeAsync(grid.Instance.ClearSearchAndFilters);
+
+            grid.Instance.GetView().Should().Be("sort=Name");
+            service.Requests.Should().ContainSingle();
+        }
+
+        [Fact]
         public void ClearAll_IsShownWhenOnlyAColumnHeaderHasAFilter()
         {
             using var context = CreateContext();

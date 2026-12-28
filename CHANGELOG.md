@@ -11,9 +11,12 @@
 - **Export without import**: Set `AllowImport` to false on `ODataGrid` or `ImportExportButtons` to only show the export button.
 - **"Clear all" in the filter bar**: Removes all filters in the filter bar and the column headers at once. The search text, sort and columns stay.
 - **Toolbar in `ODataGrid`**: `ToolbarContent` shows a page's own content after the grid's buttons. Set `ShowToolbarBelowFilters` to move the buttons from above the search box to the right of the total count.
+- **Narrow spaces in `ODataGrid`**: Set `FitToWidth` to wrap text that doesn't fit its column instead of cutting it off, and to show rows as compact cards when the grid is at most 800 pixels wide. Without it, cards depend on the width of the window. `ActionsColumnWidth` sets the width of the column with the row actions.
+- **Message when `ODataGrid` has no rows**: `EmptyContent` replaces the default message. `ClearSearchAndFilters()` clears the search text and all filters, for a button in that content.
 
 ### Changed
 
+- **Row actions in `ODataGrid`**: The buttons are now centered below the header of their column. They were on the left.
 - **Look of `ODataGrid`**: There is now even space between the buttons, search box, filters, total count and grid, and filters in the filter bar are rounded with the value in bold. Every grid is slightly taller above the table.
 
 ### Fixed
