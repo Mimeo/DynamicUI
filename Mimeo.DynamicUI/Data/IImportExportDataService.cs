@@ -20,6 +20,11 @@ namespace Mimeo.DynamicUI.Data
 
         public JsonSerializerOptions? JsonSerializerOptions => null;
 
+        /// <summary>
+        /// Options for writing CSV files, such as <see cref="CsvWriterOptions.Injection"/> for text that a spreadsheet would run as a formula
+        /// </summary>
+        public CsvWriterOptions? CsvWriterOptions => null;
+
         Type GetImportModelType(ImportExportDataType dataType);
         Task ImportData(ImportEventArgs<object?> args);
 
@@ -57,14 +62,15 @@ namespace Mimeo.DynamicUI.Data
                 case ImportExportDataType.CSV:
                     {
                         await using var writer = new StringWriter();
-                        await using var csv = CsvWriter.Create(writer);
+                        await using var csv = CsvWriter.Create(writer, CsvWriterOptions);
                         
                         await csv.WriteRecordsAsync(resultsEnumerable);
 
                         // WriteRecordsAsync only writes out full buffers; flush the rest before reading the StringWriter
                         await csv.FlushAsync();
 
-                        var file = Encoding.UTF8.GetBytes(writer.ToString());
+                        // Excel only reads the file as UTF-8 when it starts with a byte order mark
+                        byte[] file = [.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(writer.ToString())];
                         return file;
                     }
                 case ImportExportDataType.JSON:

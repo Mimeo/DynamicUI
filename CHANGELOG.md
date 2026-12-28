@@ -13,11 +13,14 @@
 - **Toolbar in `ODataGrid`**: `ToolbarContent` shows a page's own content after the grid's buttons. Set `ShowToolbarBelowFilters` to move the buttons from above the search box to the right of the total count.
 - **Narrow spaces in `ODataGrid`**: Set `FitToWidth` to wrap text that doesn't fit its column instead of cutting it off, and to show rows as compact cards when the grid is at most 800 pixels wide. Without it, cards depend on the width of the window. `ActionsColumnWidth` sets the width of the column with the row actions.
 - **Message when `ODataGrid` has no rows**: `EmptyContent` replaces the default message. `ClearSearchAndFilters()` clears the search text and all filters, for a button in that content.
+- **CSV options for exports**: `IImportExportDataService.CsvWriterOptions` sets how a service writes CSV files, such as `Injection` to escape text that a spreadsheet would run as a formula.
 
 ### Changed
 
 - **Row actions in `ODataGrid`**: The buttons are now centered below the header of their column. They were on the left.
 - **Look of `ODataGrid`**: There is now even space between the buttons, search box, filters, total count and grid, and filters in the filter bar are rounded with the value in bold. Every grid is slightly taller above the table.
+- **Encoding of CSV exports**: CSV files now start with a UTF-8 byte order mark, so that Excel shows accented letters correctly.
+- **`GetQuery()` in `ODataGrid`**: Now returns null while data is loading and after a failed request. It returned the query of the last request that succeeded.
 
 ### Fixed
 
@@ -29,6 +32,7 @@
 - **Repeated requests**: Queries with equal filter values, such as numbers and dates, are now seen as equal, so `ODataGrid` skips a request that would return the same rows.
 - **Links with some header filters**: A `FiltersQueryString` with part of a GUID, a date for a `DateSearchFieldDefinition`, or a single value for a list no longer throws an exception.
 - **Filters repeated in exports**: `DataPageEnumerable` now passes a copy of the query for each page. Filters that a data service added to the query used to pile up with every page.
+- **Exports after a failed request**: Exporting from an `ODataGrid` whose last request failed now uses the filters that are shown. It could export everything.
 - **Filter bar cleared on re-render**: `ODataGrid` now keeps the search text and filters when its parent component re-renders.
 
 ## [2.1.2]

@@ -232,7 +232,7 @@ public partial class ODataGrid
     }
 
     /// <summary>
-    /// Gets the query used to show the currently displayed data
+    /// Gets the query used to show the currently displayed data, or null while data is loading or when that failed
     /// </summary>
     public DataQuery? GetQuery()
     {
@@ -300,6 +300,9 @@ public partial class ODataGrid
             }
             currentPageSize = newView.PageSize is { } pageSize && PageSizeOptions?.Contains(pageSize) == true ? pageSize : PageSize;
             SetSorts(newView.Sorts ?? GetDefaultSorts());
+
+            // The same view can give other rows, such as after a change of time zone
+            previousQuery = null;
 
             // The new columns and page size only reach Radzen when this component renders
             StateHasChanged();
@@ -471,19 +474,25 @@ public partial class ODataGrid
 
         UpdateQueryStrings(query);
 
-        var requestedQuery = query.Clone();
-        await taskRunningService.Run(async () =>
+        // The view and the export use the requested query even when the request fails, since that's what the filters show
+        viewQuery = query.Clone();
+        previousQuery = null;
+        try
         {
-            var result = await Service.GetModels(query);
-            count = result.Count;
-            items = (result.Value?.Select(v => CreateGridItem(v)) ?? Enumerable.Empty<GridItem>());
-        });
-
-        previousQuery = query.Clone();
-        viewQuery = requestedQuery;
+            await taskRunningService.Run(async () =>
+            {
+                var result = await Service.GetModels(query);
+                count = result.Count;
+                items = (result.Value?.Select(v => CreateGridItem(v)) ?? Enumerable.Empty<GridItem>());
+            });
+            previousQuery = query.Clone();
+        }
+        finally
+        {
+            await NotifyViewChanged();
+        }
 
         await OnQueryChanged.InvokeAsync(previousQuery);
-        await NotifyViewChanged();
     }
 
     private async Task NotifyViewChanged()

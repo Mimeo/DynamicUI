@@ -16,7 +16,7 @@
         {
             <ImportExportButtons 
             ImportExportDataService="@ImportExportDataService"
-            ExportFilter="@previousQuery"
+            ExportFilter="@(previousQuery ?? viewQuery)"
             ImportExportRole="@ImportExportRole"
             DisableImportExportRoleCheck="@DisableImportExportRoleCheck"
             AllowImport="@AllowImport"

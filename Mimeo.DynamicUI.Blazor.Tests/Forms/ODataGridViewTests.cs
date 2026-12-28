@@ -284,6 +284,37 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             grid.Instance.GetView().Should().Be("Id.startsWith=1111&Shipped.below=2026-01-31T00:00:00Z&Colors.contains=a%5C,b");
         }
 
+        [Fact]
+        public async Task FailedRequest_KeepsTheRequestedViewAndExportFilter()
+        {
+            using var context = CreateContext();
+            var service = new ProductService();
+            var grid = RenderGrid(context, service, p => p
+                .Add(g => g.ImportExportDataService, new ProductExportService())
+                .Add(g => g.DisableImportExportRoleCheck, true));
+            service.Fails = true;
+
+            var act = () => grid.InvokeAsync(() => grid.Instance.ApplyView("Name=Mug"));
+
+            await act.Should().ThrowAsync<HttpRequestException>();
+            grid.Instance.GetView().Should().Be("Name=Mug");
+            grid.Render();
+            grid.FindComponent<ImportExportButtons>().Instance.ExportFilter!.Filters.Should().ContainSingle()
+                .Which.Should().BeOfType<DataQueryFilter>().Which.Value.Should().Be("Mug");
+        }
+
+        [Fact]
+        public async Task ApplyingTheSameView_LoadsItAgain()
+        {
+            using var context = CreateContext();
+            var service = new ProductService();
+            var grid = RenderGrid(context, service, p => p.Add(g => g.InitialView, "Name=Mug"));
+
+            await grid.InvokeAsync(() => grid.Instance.ApplyView("Name=Mug"));
+
+            service.Requests.Should().HaveCount(2, "because the rows can depend on more than the view, such as the time zone");
+        }
+
         private static DataFieldDefinition Field(string name)
             => new(new Product().GetListForm().GetValueOrDefault(name) ?? new Product().GetSearchForm()[name]);
 
@@ -399,9 +430,16 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             }
         }
 
+        private class ProductExportService : IImportExportDataService<Product>
+        {
+            public Task<DataResponse<Product>> GetExportModels(DataQuery args) => throw new NotSupportedException();
+            public Task ImportData(ImportEventArgs<Product> args) => throw new NotSupportedException();
+        }
+
         private class ProductService : IDataService<Product>
         {
             public List<DataQuery> Requests { get; } = [];
+            public bool Fails { get; set; }
 
             public bool SupportsCreate => false;
             public bool SupportsUpdate => false;
@@ -416,6 +454,10 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             {
                 args.Filters.Add(new DataQueryFilter("Product", typeof(string), "Site", DataFilterOperator.Equals, "here"));
                 Requests.Add(args.Clone());
+                if (Fails)
+                {
+                    throw new HttpRequestException();
+                }
                 return Task.FromResult(new DataResponse<Product> { Count = 1, Value = [new Product { Name = "Mug" }] });
             }
 

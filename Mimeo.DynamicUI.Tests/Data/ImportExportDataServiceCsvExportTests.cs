@@ -136,10 +136,34 @@ namespace Mimeo.DynamicUI.Tests.Data
             await act.Should().ThrowAsync<InvalidOperationException>();
         }
 
+        [Fact]
+        public async Task ExportStartsWithAByteOrderMark()
+        {
+            IImportExportDataService service = new TestExportService<CsvExportModel>([new CsvExportModel { Name = "José" }]);
+
+            var bytes = await service.ExportData(ImportExportDataType.CSV, new DataQuery());
+
+            bytes.Should().StartWith(Encoding.UTF8.GetPreamble(), "because Excel reads the file with the system's encoding without it");
+        }
+
+        [Fact]
+        public async Task ExportUsesTheCsvWriterOptionsOfTheService()
+        {
+            IImportExportDataService service = new TestExportService<CsvExportModel>([new CsvExportModel { Id = 1, Name = "=1+1", Price = -2m }])
+            {
+                CsvWriterOptions = new CsvWriterOptions { Injection = CsvInjection.Escape }
+            };
+
+            var csv = await ExportCsvAsync(service);
+
+            ReadLines(csv)[1].Should().Be("1,\"'=1+1\",-2");
+        }
+
         private static async Task<string> ExportCsvAsync(IImportExportDataService service, DataQuery? query = null)
         {
             var bytes = await service.ExportData(ImportExportDataType.CSV, query ?? new DataQuery());
-            return Encoding.UTF8.GetString(bytes);
+            using var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8);
+            return await reader.ReadToEndAsync();
         }
 
         private static string[] ReadLines(string csv) =>
@@ -147,6 +171,8 @@ namespace Mimeo.DynamicUI.Tests.Data
 
         private sealed class TestExportService<TModel>(IReadOnlyList<TModel> models) : IImportExportDataService<TModel>
         {
+            public CsvWriterOptions? CsvWriterOptions { get; init; }
+
             public Task<DataResponse<TModel>> GetExportModels(DataQuery args)
             {
                 var page = models.Skip(args.Skip ?? 0).Take(args.Top ?? int.MaxValue).ToList();
