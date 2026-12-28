@@ -30,6 +30,9 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
         [Parameter]
         public ODataExpressionGenerator? ODataExpressionGenerator { get; set; }
 
+        [Parameter]
+        public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
+
         public bool HasFilters => FilterViewModel?.Filters.Count > 0;
 
         protected override void OnParametersSet()

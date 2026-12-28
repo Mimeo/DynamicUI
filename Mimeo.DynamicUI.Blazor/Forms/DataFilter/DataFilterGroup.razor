@@ -11,11 +11,11 @@
         }
         if (filter is DataQueryFilter condition)
         {
-            <DataFilterField Filter="@condition" OnDelete="@(() => Remove(condition))" OnChange="@OnChange" ODataExpressionGenerator="@ODataExpressionGenerator" />
+            <DataFilterField Filter="@condition" OnDelete="@(() => Remove(condition))" OnChange="@OnChange" ODataExpressionGenerator="@ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
         }
         else if (filter is DataQueryFilterGroup group)
         {
-            <DataFilterGroup Group="@group" OnDelete="@(() => Remove(group))" OnChange="@OnChange" ODataExpressionGenerator="@ODataExpressionGenerator" />
+            <DataFilterGroup Group="@group" OnDelete="@(() => Remove(group))" OnChange="@OnChange" ODataExpressionGenerator="@ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
         }
     }
 </div>
@@ -35,6 +35,9 @@
 
     [Parameter]
     public ODataExpressionGenerator? ODataExpressionGenerator { get; set; }
+
+    [Parameter]
+    public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
 
     private async Task Remove(DataQueryFilterBase filter)
     {

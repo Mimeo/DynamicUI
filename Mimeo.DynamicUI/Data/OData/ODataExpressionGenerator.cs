@@ -475,41 +475,38 @@ namespace Mimeo.DynamicUI.Data.OData
                 return $"{property} {dataFilterOperator} ''";
             }
 
-            if (@operator == DataFilterOperator.Equals && propertyValue is DateTime startDateRaw)
+            var utcValue = propertyValue switch
             {
-                var startDateLocal = dateTimeConverter.UtcToDisplay(startDateRaw, dateDisplayMode).Date;
-                var endDateLocal = startDateLocal.AddDays(1);
-                var startDateUtc = dateTimeConverter.DisplayToUtc(startDateLocal, dateDisplayMode);
-                var endDateUtc = dateTimeConverter.DisplayToUtc(endDateLocal, dateDisplayMode);
+                DateTime dateTime => dateTime,
+                DateTimeOffset dateTimeOffset => dateTimeOffset.UtcDateTime,
+                _ => throw new ArgumentException($"Unexpected type for propertyValue: {propertyValue?.GetType()?.Name ?? "null"}", nameof(propertyValue))
+            };
 
-                return $"({property} ge {startDateUtc.ToString(UtcDateTimeFormat)} and {property} lt {endDateUtc.ToString(UtcDateTimeFormat)})";
+            var displayValue = dateTimeConverter.UtcToDisplay(utcValue, dateDisplayMode);
+            var startOfDay = dateTimeConverter.DisplayToUtc(displayValue.Date, dateDisplayMode).ToString(UtcDateTimeFormat);
+            var startOfNextDay = dateTimeConverter.DisplayToUtc(displayValue.Date.AddDays(1), dateDisplayMode).ToString(UtcDateTimeFormat);
+
+            if (@operator == DataFilterOperator.Equals)
+            {
+                return $"({property} ge {startOfDay} and {property} lt {startOfNextDay})";
             }
 
-            if (@operator == DataFilterOperator.Equals && propertyValue is DateTimeOffset startDateOffset)
+            // Date pickers give midnight for a picked day, which stands for the whole day
+            if (displayValue.TimeOfDay == TimeSpan.Zero)
             {
-                var startDateLocal = dateTimeConverter.UtcToDisplay(startDateOffset.UtcDateTime, dateDisplayMode).Date;
-                var endDateLocal = startDateLocal.AddDays(1);
-                var startDateUtc = dateTimeConverter.DisplayToUtc(startDateLocal, dateDisplayMode);
-                var endDateUtc = dateTimeConverter.DisplayToUtc(endDateLocal, dateDisplayMode);
-
-                return $"({property} ge {startDateUtc.ToString(UtcDateTimeFormat)} and {property} lt {endDateUtc.ToString(UtcDateTimeFormat)})";
+                switch (@operator)
+                {
+                    case DataFilterOperator.LessThanOrEquals:
+                        return $"{property} lt {startOfNextDay}";
+                    case DataFilterOperator.GreaterThan:
+                        return $"{property} ge {startOfNextDay}";
+                    case DataFilterOperator.NotEquals:
+                        // "ne" also finds rows without a date, but "lt" and "ge" don't
+                        return $"({property} lt {startOfDay} or {property} ge {startOfNextDay} or {property} eq null)";
+                }
             }
 
-            string valueAsString;
-            if (propertyValue is DateTime propertyDateTime)
-            {
-                valueAsString = propertyDateTime.ToString(UtcDateTimeFormat);
-            }
-            else if (propertyValue is DateTimeOffset propertyDateTimeOffset)
-            {
-                valueAsString = propertyDateTimeOffset.UtcDateTime.ToString(UtcDateTimeFormat);
-            }
-            else
-            {
-                throw new ArgumentException($"Unexpected type for propertyValue: {propertyValue?.GetType()?.Name ?? "null"}", nameof(propertyValue));
-            }
-
-            return $"{property} {dataFilterOperator} {valueAsString}";
+            return $"{property} {dataFilterOperator} {utcValue.ToString(UtcDateTimeFormat)}";
         }
 
         protected virtual string GenerateGuidODataFilterExpression(string property, DataFilterOperator @operator, object? propertyValue)

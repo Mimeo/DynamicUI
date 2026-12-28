@@ -46,7 +46,7 @@ internal static class FilterValueConverter
             DataFilterOperator.IsEmpty or DataFilterOperator.IsNotEmpty => isText,
             DataFilterOperator.In or DataFilterOperator.NotIn => isList || IsMultiSelect(field),
             DataFilterOperator.LessThan or DataFilterOperator.LessThanOrEquals or DataFilterOperator.GreaterThan or DataFilterOperator.GreaterThanOrEquals
-                => !isList && type != typeof(bool) && type != typeof(Guid),
+                => !isList && !isText && type != typeof(bool) && type != typeof(Guid),
             _ when IsTextSearch(filterOperator) => isText || isList || type == typeof(Guid),
             _ => true
         };

@@ -387,7 +387,7 @@ public partial class ODataGrid
     {
         // Don't base first render off of `firstRender` since the grid might not be fully rendered on the first render
         // (It's complicated, but likely a combination of us dynamically building the columns plus Radzen's specific internals)
-        if (isFirstDataLoad && gridRef?.ColumnsCollection.Count > 0)
+        if (isFirstDataLoad && filterViewModel != null && gridRef?.ColumnsCollection.Count > 0)
         {
             isFirstDataLoad = false;
 
@@ -475,24 +475,35 @@ public partial class ODataGrid
         UpdateQueryStrings(query);
 
         // The view and the export use the requested query even when the request fails, since that's what the filters show
-        viewQuery = query.Clone();
+        var requestedQuery = query.Clone();
+        viewQuery = requestedQuery;
         previousQuery = null;
+
+        // Another request can start while this one is waiting, and the grid should only show the result of the last one
+        bool IsLastRequest() => ReferenceEquals(viewQuery, requestedQuery);
+
         try
         {
             await taskRunningService.Run(async () =>
             {
                 var result = await Service.GetModels(query);
-                count = result.Count;
-                items = (result.Value?.Select(v => CreateGridItem(v)) ?? Enumerable.Empty<GridItem>());
+                if (IsLastRequest())
+                {
+                    count = result.Count;
+                    items = (result.Value?.Select(v => CreateGridItem(v)) ?? Enumerable.Empty<GridItem>());
+                    previousQuery = query.Clone();
+                }
             });
-            previousQuery = query.Clone();
         }
         finally
         {
             await NotifyViewChanged();
         }
 
-        await OnQueryChanged.InvokeAsync(previousQuery);
+        if (IsLastRequest())
+        {
+            await OnQueryChanged.InvokeAsync(previousQuery);
+        }
     }
 
     private async Task NotifyViewChanged()

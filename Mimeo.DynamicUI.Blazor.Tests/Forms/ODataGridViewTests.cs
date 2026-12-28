@@ -2,8 +2,10 @@
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Mimeo.DynamicUI.Blazor.FormFields;
 using Mimeo.DynamicUI.Blazor.Forms;
 using Mimeo.DynamicUI.Blazor.Forms.DataFilter;
 using Mimeo.DynamicUI.Blazor.Services;
@@ -52,6 +54,8 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
         [InlineData("Quantity=many")]
         [InlineData("Code=1111")]
         [InlineData("Quantity.contains=1")]
+        [InlineData("Quantity.custom=1")]
+        [InlineData("Name.above=M")]
         [InlineData("Id.above=11111111-2222-3333-4444-555555555555")]
         [InlineData("Created.from=yesterdayish")]
         [InlineData("Name=")]
@@ -315,6 +319,73 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             service.Requests.Should().HaveCount(2, "because the rows can depend on more than the view, such as the time zone");
         }
 
+        [Theory]
+        [InlineData("Packed.to=2026-01-31", "Packed lt 2026-02-01T05:00:00.000000Z")]
+        [InlineData("Packed.above=2026-01-31", "Packed ge 2026-02-01T05:00:00.000000Z")]
+        [InlineData("Packed.not=2026-01-31", "(Packed lt 2026-01-31T05:00:00.000000Z or Packed ge 2026-02-01T05:00:00.000000Z or Packed eq null)")]
+        [InlineData("Packed.below=2026-01-31", "Packed lt 2026-01-31T05:00:00.000000Z")]
+        [InlineData("Packed.to=2026-01-31T08:30:00", "Packed le 2026-01-31T13:30:00.000000Z")]
+        public void DateWithoutATime_IsTheWholeDay(string view, string expected)
+        {
+            using var context = CreateContext();
+            var service = new ProductService();
+
+            RenderGrid(context, service, p => p.Add(g => g.InitialView, view));
+
+            GetODataFilter(service).Should().StartWith(expected);
+        }
+
+        [Fact]
+        public void OpeningAView_WaitsForTheSearchFields()
+        {
+            using var context = CreateContext();
+            var searchModel = new TaskCompletionSource<ViewModel>();
+            var service = new ProductService { SearchModel = searchModel.Task };
+            var grid = context.Render<ODataGrid>(p => p
+                .Add(g => g.Service, service)
+                .Add(g => g.UseInlineSearch, false)
+                .Add(g => g.InitialView, "Name=Mug"));
+
+            searchModel.SetResult(new Product());
+
+            grid.WaitForAssertion(() => service.Requests.Should().ContainSingle());
+            grid.Instance.GetView().Should().Be("Name=Mug");
+        }
+
+        [Fact]
+        public async Task SlowRequest_DoesNotReplaceTheResultOfALaterOne()
+        {
+            using var context = CreateContext();
+            var service = new ProductService();
+            var queries = new List<DataQuery>();
+            var grid = RenderGrid(context, service, p => p.Add(g => g.OnQueryChanged, EventCallback.Factory.Create<DataQuery>(this, queries.Add)));
+            queries.Clear();
+            var slowResponse = new TaskCompletionSource();
+            service.BeforeResponse = slowResponse.Task;
+            var slowRequest = grid.InvokeAsync(() => grid.Instance.ApplyView("Name=Slow"));
+            service.BeforeResponse = Task.CompletedTask;
+            await grid.InvokeAsync(() => grid.Instance.ApplyView("Name=Fast"));
+
+            slowResponse.SetResult();
+            await slowRequest;
+
+            grid.Instance.GetView().Should().Be("Name=Fast");
+            grid.Instance.GetQuery()!.Filters.OfType<DataQueryFilter>().First().Value.Should().Be("Fast");
+            queries.Should().ContainSingle().Which.Filters.OfType<DataQueryFilter>().First().Value.Should().Be("Fast");
+        }
+
+        [Fact]
+        public void CustomField_IsShownWithItsOwnControlInTheFilterBar()
+        {
+            using var context = CreateContext();
+
+            var grid = RenderGrid(context, new ProductService(), p => p
+                .Add(g => g.InitialView, "Status=Retired")
+                .Add(g => g.CustomFormFieldTypes, new Dictionary<string, Type> { ["product_status"] = typeof(ProductStatusField) }));
+
+            grid.Find(".data-filter-field-value").TextContent.Trim().Should().Be("Custom Retired");
+        }
+
         private static DataFieldDefinition Field(string name)
             => new(new Product().GetListForm().GetValueOrDefault(name) ?? new Product().GetSearchForm()[name]);
 
@@ -393,6 +464,11 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             Retired
         }
 
+        private class ProductStatusField : FormFieldBase<ProductStatus>
+        {
+            protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, $"Custom {Value}");
+        }
+
         private class Product : ViewModel
         {
             public Guid Id { get; set; }
@@ -436,10 +512,12 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             public Task ImportData(ImportEventArgs<Product> args) => throw new NotSupportedException();
         }
 
-        private class ProductService : IDataService<Product>
+        private class ProductService : IDataService<Product>, IReadOnlyDataService
         {
             public List<DataQuery> Requests { get; } = [];
             public bool Fails { get; set; }
+            public Task BeforeResponse { get; set; } = Task.CompletedTask;
+            public Task<ViewModel> SearchModel { get; set; } = Task.FromResult<ViewModel>(new Product());
 
             public bool SupportsCreate => false;
             public bool SupportsUpdate => false;
@@ -448,9 +526,11 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             public bool SupportsView => false;
             public bool SupportsSearchText => true;
 
+            Task<ViewModel> IReadOnlyDataService.GetSearchModel() => SearchModel;
+
             public Task<Product> GetNewModel() => Task.FromResult(new Product());
 
-            public Task<DataResponse<Product>> GetModels(DataQuery args)
+            public async Task<DataResponse<Product>> GetModels(DataQuery args)
             {
                 args.Filters.Add(new DataQueryFilter("Product", typeof(string), "Site", DataFilterOperator.Equals, "here"));
                 Requests.Add(args.Clone());
@@ -458,7 +538,8 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
                 {
                     throw new HttpRequestException();
                 }
-                return Task.FromResult(new DataResponse<Product> { Count = 1, Value = [new Product { Name = "Mug" }] });
+                await BeforeResponse;
+                return new DataResponse<Product> { Count = 1, Value = [new Product { Name = "Mug" }] };
             }
 
             public Task<Product?> GetEditModel(Product listModel) => throw new NotSupportedException();

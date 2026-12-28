@@ -64,7 +64,7 @@
     </RadzenStack>
 }
 
-<DataFilterList @ref=_dataFilter Visible=@(!UseInlineSearch) OnChange="@OnDataFilterChange" OnClear="@ClearFilters" HasOtherFilters="@HasHeaderFilters" FilterViewModel="filterViewModel" ODataExpressionGenerator="ODataExpressionGenerator" />
+<DataFilterList @ref=_dataFilter Visible=@(!UseInlineSearch) OnChange="@OnDataFilterChange" OnClear="@ClearFilters" HasOtherFilters="@HasHeaderFilters" FilterViewModel="filterViewModel" ODataExpressionGenerator="ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
 
 @if (ShowToolbarBelowFilters)
 {

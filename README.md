@@ -396,7 +396,7 @@ A view is the search, filters, sort, columns and rows per page of an ODataGrid, 
 | `Name.contains=ann` | Any other operator: `not`, `contains`, `notContains`, `startsWith`, `endsWith`, `in`, `notIn`, `above`, `from` (at least), `below`, `to` (at most) |
 | `Name.isNull` | Checks without a value: `isNull`, `isNotNull`, `isEmpty`, `isNotEmpty` |
 | `Tags.in=red,blue` | A list. Write a comma inside a value as `\,` |
-| `Created.from=2026-01-31` | A date without a time is that day in the time zone that the field is shown in. An exact time looks like `2026-01-31T17:30:00Z`. Fields that use DateSearchFieldDefinition also accept `today`, `sevenDaysAgo`, `-3days` and so on |
+| `Created.from=2026-01-31` | A date without a time is that whole day in the time zone that the field is shown in, so `Created.to=2026-01-31` includes January 31. An exact time looks like `2026-01-31T17:30:00Z`. Fields that use DateSearchFieldDefinition also accept `today`, `sevenDaysAgo`, `-3days` and so on |
 | `or1.City=Paris&or1.City.isNull` | Filters with the same `or` number are combined with "or". Everything else is combined with "and" |
 | `sort=-Created` | Sort by a column. The minus sign means descending |
 | `columns=Name,City` | The visible columns, in order |

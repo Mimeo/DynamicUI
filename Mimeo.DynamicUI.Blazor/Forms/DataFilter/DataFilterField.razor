@@ -14,7 +14,7 @@
                 }
                 else
                 {
-                    <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" />
+                    <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" CustomFormFieldTypes="CustomFormFieldTypes" />
                 }
             </span>
         }
@@ -35,7 +35,7 @@
             }
             else
             {
-                <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" />
+                <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" CustomFormFieldTypes="CustomFormFieldTypes" />
             }
         }
         <RadzenButton Text="@lang.GetValueOrDefault("save")" Click="@OnSave" />

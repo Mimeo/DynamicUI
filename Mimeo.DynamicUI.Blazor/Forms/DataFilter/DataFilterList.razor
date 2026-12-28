@@ -7,11 +7,11 @@
         @foreach (var item in FilterViewModel.Filters) {
             if (item is DataQueryFilter filter)
             {
-                <DataFilterField Filter="@filter" OnDelete="@(() => OnFilterDelete(filter))" OnChange="@(() => OnFilterChange(filter))" ODataExpressionGenerator="ODataExpressionGenerator" />
+                <DataFilterField Filter="@filter" OnDelete="@(() => OnFilterDelete(filter))" OnChange="@(() => OnFilterChange(filter))" ODataExpressionGenerator="ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
             }
             else if (item is DataQueryFilterGroup group)
             {
-                <DataFilterGroup Group="@group" OnDelete="@(() => OnFilterDelete(group))" OnChange="@OnChange" ODataExpressionGenerator="ODataExpressionGenerator" />
+                <DataFilterGroup Group="@group" OnDelete="@(() => OnFilterDelete(group))" OnChange="@OnChange" ODataExpressionGenerator="ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
             }
         }
         @if (OnClear.HasDelegate)

@@ -37,8 +37,7 @@ internal partial class ODataGridView
         [DataFilterOperator.IsNull] = "isNull",
         [DataFilterOperator.IsNotNull] = "isNotNull",
         [DataFilterOperator.IsEmpty] = "isEmpty",
-        [DataFilterOperator.IsNotEmpty] = "isNotEmpty",
-        [DataFilterOperator.Custom] = "custom"
+        [DataFilterOperator.IsNotEmpty] = "isNotEmpty"
     };
 
     private static readonly Dictionary<string, DataFilterOperator> operatorsByName = operatorNames.ToDictionary(o => o.Value, o => o.Key, StringComparer.OrdinalIgnoreCase);
