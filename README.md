@@ -355,6 +355,11 @@ Other parameters of note:
 - ImportClassMapType/ExportClassMapType - Type of a CsvHelper.Configuration.ClassMap that's used to help convert types to and from CSV. This is useful if the data isn't flat and wouldn't fit in a single cell.
 - CustomRowActions - For times when Copy/View/Edit/Delete aren't enough options for each row. Possible use case would be to redirect to a new page for more advanced edits, combined with AllowUpdate=false.
 - CustomFormFieldTypes - For use with custom form field types, see above.
+- AllowHeaderFilters - if true, column headers can be filtered even when UseInlineSearch is false. Rows must match both the header filters and the filter bar.
+- AllowColumnSelection - if true, users can show, hide and reorder columns.
+- DefaultHiddenColumns - property names of columns that stay hidden until the user shows them. Only used with AllowColumnSelection.
+- PageSize - the number of rows per page. Defaults to 50.
+- PageSizeOptions - the numbers of rows per page that users can choose from. If not set, users can't change it.
 
 When implementing IDataService, the following methods must be implemented, while the rest are optional and can simply throw a NotSupportedException:
 - SupportsCreate - if true, Create must be implemented

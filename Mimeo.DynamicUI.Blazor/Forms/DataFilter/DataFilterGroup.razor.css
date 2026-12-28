@@ -1,0 +1,13 @@
+﻿.data-filter-group {
+    align-items: center;
+    border: 1px solid var(--rz-base-400);
+    border-radius: 8px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0 0.25rem;
+}
+
+.data-filter-group-conjunction {
+    color: var(--rz-text-secondary-color);
+}

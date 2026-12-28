@@ -39,7 +39,7 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
             }
         }
 
-        private async Task OnFilterDelete(DataQueryFilter filter)
+        private async Task OnFilterDelete(DataQueryFilterBase filter)
         {
             if (FilterViewModel != null && FilterViewModel.Filters.Remove(filter))
             {

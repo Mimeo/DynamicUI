@@ -55,6 +55,34 @@ public partial class ODataGrid
     [Parameter]
     public bool UseInlineSearch { get; set; } = true;
 
+    /// <summary>
+    /// Whether to also show filters in the column headers when <see cref="UseInlineSearch"/> is false.
+    /// Rows must match both the header filters and the filter bar.
+    /// </summary>
+    [Parameter]
+    public bool AllowHeaderFilters { get; set; }
+
+    /// <summary>
+    /// Whether users can show, hide and reorder columns
+    /// </summary>
+    [Parameter]
+    public bool AllowColumnSelection { get; set; }
+
+    /// <summary>
+    /// Property names of the columns that are hidden until the user shows them. Only used with <see cref="AllowColumnSelection"/>.
+    /// </summary>
+    [Parameter]
+    public IEnumerable<string>? DefaultHiddenColumns { get; set; }
+
+    [Parameter]
+    public int PageSize { get; set; } = 50;
+
+    /// <summary>
+    /// The numbers of rows per page that users can choose from. If null, users can't change it.
+    /// </summary>
+    [Parameter]
+    public IEnumerable<int>? PageSizeOptions { get; set; }
+
     [Parameter]
     public ODataExpressionGenerator? ODataExpressionGenerator { get; set; }
 
@@ -111,6 +139,9 @@ public partial class ODataGrid
     private IEnumerable<FormFieldDefinition>? formFields;
     private ViewModel? searchModel;
     private FilterViewModel? filterViewModel;
+    private IDataService? filterViewModelService;
+    private bool filtersRestored;
+    private ColumnLayout? columnLayout;
     private IEnumerable<GridItem> items = Enumerable.Empty<GridItem>();
     private int count;
     private DataFilterList _dataFilter = default!;
@@ -157,11 +188,27 @@ public partial class ODataGrid
             var sampleViewModel = items?.FirstOrDefault()?.ListModel ?? await taskRunningService.Run(() => Service.GetNewListModel());
             formFields = sampleViewModel.GetListForm().Values;
             searchModel = await taskRunningService.Run(() => Service.GetSearchModel());
-            filterViewModel = new FilterViewModel(searchModel.GetSearchForm().Values, lang, ODataExpressionGenerator);
+
+            var newFilterViewModel = new FilterViewModel(searchModel.GetSearchForm().Values, lang, ODataExpressionGenerator)
+            {
+                ListFields = formFields.Select(f => new DataFieldDefinition(f)).ToList()
+            };
+            if (filterViewModel != null && filterViewModelService == Service)
+            {
+                // Parameters are also set when the parent re-renders, which shouldn't clear what the user entered
+                newFilterViewModel.Filters = filterViewModel.Filters;
+                newFilterViewModel.SearchText = filterViewModel.SearchText;
+            }
+            filterViewModel = newFilterViewModel;
+            filterViewModelService = Service;
+
+            UpdateColumnLayout();
         }
 
-        if (!string.IsNullOrEmpty(FiltersQueryString) && filterViewModel != null && NavigationManager != null && previousQuery == null)
+        // The query string also has the header filters, so restoring it again would copy those into the filter bar
+        if (!string.IsNullOrEmpty(FiltersQueryString) && filterViewModel != null && NavigationManager != null && previousQuery == null && !filtersRestored)
         {
+            filtersRestored = true;
             var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
             var queryString = QueryHelpers.ParseQuery(uri.Query);
             if (queryString.TryGetValue(FiltersQueryString, out var filtersQueryString))
@@ -245,7 +292,8 @@ public partial class ODataGrid
 
         if (!UseInlineSearch)
         {
-            query.Filters = filterViewModel?.Filters.ToList() ?? new();
+            var headerFilters = AllowHeaderFilters ? query.Filters : [];
+            query.Filters = [.. filterViewModel?.Filters ?? [], .. headerFilters];
             query.SearchText = filterViewModel?.SearchText;
         }
 
@@ -420,6 +468,50 @@ public partial class ODataGrid
             await gridRef.FirstPage(true);
         }
     }
+
+    private void UpdateColumnLayout()
+    {
+        if (!AllowColumnSelection || formFields == null)
+        {
+            columnLayout = null;
+            return;
+        }
+
+        var newLayout = new ColumnLayout(formFields.Select(f => f.PropertyName), DefaultHiddenColumns);
+        if (columnLayout == null || !columnLayout.HasSameDefaults(newLayout))
+        {
+            columnLayout = newLayout;
+        }
+    }
+
+    private async Task OnColumnLayoutChanged()
+    {
+        if (gridRef == null || columnLayout == null)
+        {
+            return;
+        }
+
+        // Radzen keeps applying the filter of a hidden column, where the user can't see or clear it
+        var hiddenFilteredColumns = gridRef.ColumnsCollection
+            .Where(c => columnLayout.Columns.Any(name => c.Property == $"{nameof(GridItem.ListModel)}.{name}" && !columnLayout.IsVisible(name)))
+            .Where(HasFilter)
+            .ToList();
+        if (hiddenFilteredColumns.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var column in hiddenFilteredColumns)
+        {
+            column.ClearFilters();
+        }
+        await gridRef.FirstPage(true);
+    }
+
+    private static bool HasFilter(RadzenDataGridColumn<GridItem> column)
+        => column.GetFilterValue() != null
+            || column.GetSecondFilterValue() != null
+            || column.GetFilterOperator() is FilterOperator.IsNull or FilterOperator.IsNotNull or FilterOperator.IsEmpty or FilterOperator.IsNotEmpty;
 
     private async Task OnSearchChanged()
     {

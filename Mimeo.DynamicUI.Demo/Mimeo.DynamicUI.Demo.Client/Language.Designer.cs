@@ -97,6 +97,42 @@ namespace Mimeo.DynamicUI.Demo.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Allow Column Selection.
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowcolumnselection {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowcolumnselection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If enabled, columns can be shown, hidden and reordered..
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowcolumnselection_desc {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowcolumnselection_desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow Header Filters.
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowheaderfilters {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowheaderfilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If enabled, filters are also shown in the column headers when inline search is disabled..
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowheaderfilters_desc {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowheaderfilters_desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Use Inline Search.
         /// </summary>
         internal static string demogridoptionsviewmodel_useinlinesearch {

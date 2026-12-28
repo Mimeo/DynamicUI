@@ -117,6 +117,18 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="demogridoptionsviewmodel_allowcolumnselection" xml:space="preserve">
+    <value>Allow Column Selection</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowcolumnselection_desc" xml:space="preserve">
+    <value>If enabled, columns can be shown, hidden and reordered.</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowheaderfilters" xml:space="preserve">
+    <value>Allow Header Filters</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowheaderfilters_desc" xml:space="preserve">
+    <value>If enabled, filters are also shown in the column headers when inline search is disabled.</value>
+  </data>
   <data name="demogridoptionsviewmodel_useinlinesearch" xml:space="preserve">
     <value>Use Inline Search</value>
   </data>

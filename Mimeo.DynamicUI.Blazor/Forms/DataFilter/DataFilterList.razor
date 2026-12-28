@@ -1,8 +1,15 @@
 ﻿@if (Visible && FilterViewModel != null && FilterViewModel.Filters.Any())
 {
     <div class="filters">
-        @foreach (var filter in FilterViewModel.Filters.Where(f => f is DataQueryFilter).Cast<DataQueryFilter>()) {
-            <DataFilterField Filter="@filter" OnDelete="@(() => OnFilterDelete(filter))" OnChange="@(() => OnFilterChange(filter))" ODataExpressionGenerator="ODataExpressionGenerator" />
+        @foreach (var item in FilterViewModel.Filters) {
+            if (item is DataQueryFilter filter)
+            {
+                <DataFilterField Filter="@filter" OnDelete="@(() => OnFilterDelete(filter))" OnChange="@(() => OnFilterChange(filter))" ODataExpressionGenerator="ODataExpressionGenerator" />
+            }
+            else if (item is DataQueryFilterGroup group)
+            {
+                <DataFilterGroup Group="@group" OnDelete="@(() => OnFilterDelete(group))" OnChange="@OnChange" ODataExpressionGenerator="ODataExpressionGenerator" />
+            }
         }
     </div>
 }

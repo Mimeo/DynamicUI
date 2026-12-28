@@ -12,6 +12,9 @@
 ImportExportDataService="testDataExportService" 
 DisableImportExportRoleCheck="true" 
 UseInlineSearch="@DemoOptions.UseInlineSearch" 
+AllowHeaderFilters="@DemoOptions.AllowHeaderFilters"
+AllowColumnSelection="@DemoOptions.AllowColumnSelection"
+PageSizeOptions="PageSizeOptions"
 FiltersQueryString="query"
 CustomFormFieldTypes="CustomFormFieldDefinitions"
 CustomRowActions="CustomRowActions" />
@@ -25,6 +28,8 @@ CustomRowActions="CustomRowActions" />
     };
 
     protected List<CustomMenuItemBase> CustomRowActions = [];
+
+    private static readonly int[] PageSizeOptions = [25, 50, 100];
 
     protected override void OnInitialized()
     {
@@ -50,10 +55,14 @@ CustomRowActions="CustomRowActions" />
         public EventCallback OnValueChanged { get; set; }
 
         public bool UseInlineSearch { get; set; }
+        public bool AllowHeaderFilters { get; set; }
+        public bool AllowColumnSelection { get; set; }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
             yield return FormField(() => UseInlineSearch);
+            yield return FormField(() => AllowHeaderFilters);
+            yield return FormField(() => AllowColumnSelection);
         }
 
         public override async void SetValue(FormFieldDefinition field, object? value)

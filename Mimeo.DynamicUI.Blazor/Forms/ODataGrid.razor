@@ -20,6 +20,11 @@
         DisableImportExportRoleCheck="@DisableImportExportRoleCheck"
         OnImportComplete="@OnImportComplete" />
     }
+
+    @if (columnLayout != null && formFields != null)
+    {
+        <ColumnPanel Layout="@columnLayout" Fields="@formFields" OnChange="@OnColumnLayoutChanged" />
+    }
 </RadzenStack>
 
 @if (filterViewModel != null)
@@ -64,9 +69,10 @@ Count="@count"
 LoadData="LoadData"
 AllowPaging="true"
 PagerPosition="PagerPosition.TopAndBottom"
-PageSize="50"
+PageSize="@PageSize"
+PageSizeOptions="@PageSizeOptions"
 AllowSorting="true"
-AllowFiltering="@(UseInlineSearch)"
+AllowFiltering="@(UseInlineSearch || AllowHeaderFilters)"
 AllowColumnResize="true"
 Responsive="IsSmall"
 Density="@Density">
@@ -81,13 +87,15 @@ Density="@Density">
                 Title="@(lang.GetPropertyName(formField))"
                 Sortable="@formField.Sortable"
                 SortOrder="@(formField.DefaultSortDirection switch {SortDirection.Ascending => SortOrder.Ascending, SortDirection.Descending => SortOrder.Descending, _ => null})"
-                Filterable="@formField.Filterable">
+                Filterable="@formField.Filterable"
+                Visible="@(columnLayout?.IsVisible(formField.PropertyName) ?? true)"
+                OrderIndex="@(columnLayout?.IndexOf(formField.PropertyName))">
                     <Template Context="item">
                         <DynamicField FormField="@item.ListModel.GetListForm()[formField.PropertyName]" ReadOnly="true" ViewModel="item.ListModel" CustomFormFieldTypes="CustomFormFieldTypes" />
                     </Template>
                 </CustomRadzenDataGridColumn>
             }
-            <RadzenDataGridColumn Visible="@GetActionsMenuVisibility()" TItem="GridItem" Title="@lang.GetValueOrDefault("actions")" TextAlign="TextAlign.Center" Sortable="false" Filterable="false">
+            <RadzenDataGridColumn Visible="@GetActionsMenuVisibility()" OrderIndex="@(columnLayout?.Columns.Count)" TItem="GridItem" Title="@lang.GetValueOrDefault("actions")" TextAlign="TextAlign.Center" Sortable="false" Filterable="false">
                 <Template Context="item">
                     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25em">
                         @foreach (var action in CustomRowActions)

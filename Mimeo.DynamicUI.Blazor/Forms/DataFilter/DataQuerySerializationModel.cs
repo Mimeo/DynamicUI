@@ -63,7 +63,7 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
                 Filter = Filter.ToFilterGroup(filterViewModel),
                 Sorts = Sorts.Select(s =>
                 {
-                    var field = filterViewModel.AvailableSearchFields.First(a => a.ODataPath == s.ODataPath);
+                    var field = filterViewModel.GetField(s.ODataPath);
                     return new DataQuerySort(field, s.Descending);
                 }).ToList()
             };

@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.2.0]
+
+### Added
+
+- **Column selection in `ODataGrid`**: Set `AllowColumnSelection` to let users show, hide, reorder and reset columns. `DefaultHiddenColumns` lists the columns that start hidden. Hiding a column removes its header filter.
+- **Header filters together with the filter bar**: Set `AllowHeaderFilters` to show filters in the column headers when `UseInlineSearch` is false. Rows must match both.
+- **Rows per page**: Added `PageSize` (default 50) and `PageSizeOptions` to `ODataGrid`.
+
+### Fixed
+
+- **Filter groups in the filter bar**: `DataQueryFilterGroup` filters loaded from `FiltersQueryString` are now shown, and can be edited or removed. They were applied without being shown.
+- **Null and empty checks in the filter bar**: A filter such as "Is null" loaded from `FiltersQueryString` no longer turns into another operator.
+- **Links to columns that aren't search fields**: A `FiltersQueryString` that sorts or filters by such a column no longer throws an exception.
+- **Filter bar cleared on re-render**: `ODataGrid` now keeps the search text and filters when its parent component re-renders.
+
 ## [2.1.2]
 
 ### Fixed

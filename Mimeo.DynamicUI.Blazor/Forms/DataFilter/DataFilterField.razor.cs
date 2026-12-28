@@ -36,6 +36,16 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
         }
         private FilterOperatorItem? _selectedFilterOperator;
 
+        private bool _isNew;
+
+        private bool IsValueless => Filter.Operator is DataFilterOperator.IsNull or DataFilterOperator.IsNotNull or DataFilterOperator.IsEmpty or DataFilterOperator.IsNotEmpty;
+
+        protected override void OnInitialized()
+        {
+            // OnParametersSet gives new filters an operator, so this has to be checked first
+            _isNew = Filter.Operator == null && Filter.Value == null;
+        }
+
         protected override void OnParametersSet()
         {
             if (ODataExpressionGenerator == null)
@@ -43,7 +53,15 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
                 return;
             }
 
-            _filterOperators = ODataExpressionGenerator.GetSupportedFilterOperators(Filter.FilterDefinition).Select(o => new FilterOperatorItem
+            var operators = ODataExpressionGenerator.GetSupportedFilterOperators(Filter.FilterDefinition);
+            if (Filter.Operator is { } currentOperator)
+            {
+                // Header filters have operators that this list doesn't offer, such as "Is null".
+                // Without this, showing such a filter would change its operator.
+                operators = operators.Union([currentOperator]);
+            }
+
+            _filterOperators = operators.Select(o => new FilterOperatorItem
             {
                 FilterOperator = o,
                 Label = lang.GetValueOrDefault("filteroperator_" + o.ToString("f").ToLower())
@@ -54,7 +72,7 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             if (firstRender && _popup != null && _customSplitButton.Id != null 
-                && Filter.Value == null /* Show if a user added the filter, don't if it was loaded from the URL */)
+                && _isNew /* Show if a user added the filter, don't if it was loaded from the URL */)
             {
                 await _popup.ToggleAsync(_customSplitButton);
             }
