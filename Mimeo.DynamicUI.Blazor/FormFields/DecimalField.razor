@@ -9,7 +9,7 @@
 }
 else
 {
-    <RadzenNumeric id="@Id" TValue="decimal" @bind-Value="@Value" Step="@Step" Disabled="@Disabled" />
+    <RadzenNumeric id="@Id" TValue="decimal" @bind-Value="@Value" Step="@Step" Min="@Min" Max="@Max" Disabled="@Disabled" />
 }
 
 @code {
@@ -25,6 +25,22 @@ else
             DecimalDefinition.DecimalPlaces = value;
         }
     }
+
+    [Parameter]
+    public decimal? Min
+    {
+        get => _min ?? DecimalDefinition?.Min;
+        set => _min = value;
+    }
+    private decimal? _min;
+
+    [Parameter]
+    public decimal? Max
+    {
+        get => _max ?? DecimalDefinition?.Max;
+        set => _max = value;
+    }
+    private decimal? _max;
 
 #pragma warning restore BL0007
 

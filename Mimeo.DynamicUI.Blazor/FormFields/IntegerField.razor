@@ -6,5 +6,27 @@
 }
 else
 {
-    <RadzenNumeric id="@Id" TValue="int" @bind-Value="@Value" disabled="@Disabled" />
+    <RadzenNumeric id="@Id" TValue="int" @bind-Value="@Value" Min="@Min" Max="@Max" Disabled="@Disabled" />
+}
+
+@code {
+#pragma warning disable BL0007 // Component parameters should be auto properties
+    [Parameter]
+    public int? Min
+    {
+        get => _min ?? IntegerDefinition?.Min;
+        set => _min = value;
+    }
+    private int? _min;
+
+    [Parameter]
+    public int? Max
+    {
+        get => _max ?? IntegerDefinition?.Max;
+        set => _max = value;
+    }
+    private int? _max;
+#pragma warning restore BL0007
+
+    private IntegerFieldDefinition? IntegerDefinition => Definition as IntegerFieldDefinition;
 }

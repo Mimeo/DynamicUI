@@ -11,7 +11,9 @@ namespace Mimeo.DynamicUI.Demo.Shared.Models
         public string? HTML { get; set; }
         public string? JSON { get; set; }
         public int Number { get; set; }
+        public int RangeNumber { get; set; }
         public decimal Decimal { get; set; }
+        public decimal RangeDecimal { get; set; }
         public DateTime DateTimeUtc { get; set; }
         public DateTimeOffset DateTimeOffset { get; set; }
         public TimeSpan Time { get; set; }

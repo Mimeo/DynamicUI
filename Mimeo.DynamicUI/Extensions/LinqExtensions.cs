@@ -70,5 +70,11 @@ namespace Mimeo.DynamicUI.Extensions
             var enumerator = enumerable.GetEnumerator();
             return enumerator.MoveNext();
         }
+
+        public static (int? Min, int? Max) GetIntRangeBounds<T>(this Expression<Func<T>> expression)
+            => expression.GetSelectedProperty().GetIntRangeBounds();
+
+        public static (decimal? Min, decimal? Max) GetDecimalRangeBounds<T>(this Expression<Func<T>> expression)
+            => expression.GetSelectedProperty().GetDecimalRangeBounds();
     }
 }
