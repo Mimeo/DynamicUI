@@ -20,8 +20,23 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
 
         public IReadOnlyList<DataFieldDefinition> AvailableSearchFields { get; }
         public IReadOnlyDictionary<string, string> SearchFieldsDisplay { get; }
+
+        /// <summary>
+        /// Fields shown in the grid. A saved query can filter or sort by these even when they aren't search fields.
+        /// </summary>
+        public IReadOnlyList<DataFieldDefinition> ListFields { get; init; } = [];
+
         public List<DataQueryFilterBase> Filters { get; set; } = new();
         public string? SearchText { get; set; }
+
+        internal DataFieldDefinition GetField(string? oDataPath) => AvailableSearchFields.Concat(ListFields).First(f => f.ODataPath == oDataPath);
+
+        /// <summary>
+        /// Finds a field that users can filter by, ignoring case
+        /// </summary>
+        internal DataFieldDefinition? FindField(string oDataPath)
+            => AvailableSearchFields.Concat(ListFields.Where(f => f.FormFieldDefinition.Filterable))
+                .FirstOrDefault(f => string.Equals(f.ODataPath, oDataPath, StringComparison.OrdinalIgnoreCase));
 
         private static IEnumerable<DataFieldDefinition> Flatten(IEnumerable<DataFieldDefinition> formFieldDefinitions)
         {

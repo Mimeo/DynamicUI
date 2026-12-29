@@ -97,6 +97,96 @@ namespace Mimeo.DynamicUI.Demo.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Allow Column Selection.
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowcolumnselection {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowcolumnselection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If enabled, columns can be shown, hidden and reordered..
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowcolumnselection_desc {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowcolumnselection_desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow Import.
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowimport {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowimport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If enabled, the import button is shown beside the export button..
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowimport_desc {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowimport_desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Column Controls.
+        /// </summary>
+        internal static string demogridoptionsviewmodel_showcolumncontrols {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_showcolumncontrols", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If enabled, the column picker and the handles to drag columns are shown. Only used with Allow Column Selection..
+        /// </summary>
+        internal static string demogridoptionsviewmodel_showcolumncontrols_desc {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_showcolumncontrols_desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Toolbar Below Filters.
+        /// </summary>
+        internal static string demogridoptionsviewmodel_showtoolbarbelowfilters {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_showtoolbarbelowfilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If enabled, the buttons are shown to the right of the total count instead of above the search box..
+        /// </summary>
+        internal static string demogridoptionsviewmodel_showtoolbarbelowfilters_desc {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_showtoolbarbelowfilters_desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow Header Filters.
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowheaderfilters {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowheaderfilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If enabled, filters are also shown in the column headers when inline search is disabled..
+        /// </summary>
+        internal static string demogridoptionsviewmodel_allowheaderfilters_desc {
+            get {
+                return ResourceManager.GetString("demogridoptionsviewmodel_allowheaderfilters_desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Use Inline Search.
         /// </summary>
         internal static string demogridoptionsviewmodel_useinlinesearch {

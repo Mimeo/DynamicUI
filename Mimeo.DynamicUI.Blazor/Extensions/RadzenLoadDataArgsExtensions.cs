@@ -1,4 +1,5 @@
-﻿using Mimeo.DynamicUI.Data;
+﻿using Mimeo.DynamicUI.Blazor.Forms.DataFilter;
+using Mimeo.DynamicUI.Data;
 using Radzen;
 using System.Collections;
 
@@ -6,7 +7,10 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
 {
     public static class RadzenLoadDataArgsExtensions
     {
-        public static DataQuery ToODataQuery(this LoadDataArgs args, ViewModel viewModel)
+        public static DataQuery ToODataQuery(this LoadDataArgs args, ViewModel viewModel) => ToODataQuery(args, viewModel, dateTimeConverter: null);
+
+        /// <param name="dateTimeConverter">Converts the dates that users pick, which are in the time zone that the field is shown in, to UTC. If null, they are used as they are.</param>
+        public static DataQuery ToODataQuery(this LoadDataArgs args, ViewModel viewModel, IDateTimeConverter? dateTimeConverter)
         {
             var query = new DataQuery
             {
@@ -27,7 +31,7 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
                     formFieldDefinition = new FormFieldDefinition(className: "", (filter.FilterValue ?? filter.SecondFilterValue)?.GetType() ?? typeof(string), filter.Property);
                 }
 
-                query.Filters.AddRange(ToDataQueryFilters(filter, new DataFieldDefinition(formFieldDefinition)));
+                query.Filters.AddRange(ToDataQueryFilters(filter, new DataFieldDefinition(formFieldDefinition), dateTimeConverter));
             }
             foreach (var sort in args.Sorts ?? [])
             {
@@ -78,7 +82,7 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
                     continue;
                 }
 
-                query.Filters.AddRange(ToDataQueryFilters(filter, new DataFieldDefinition(getFormField(filter.Property, filter.FilterValue ?? filter.SecondFilterValue))));
+                query.Filters.AddRange(ToDataQueryFilters(filter, new DataFieldDefinition(getFormField(filter.Property, filter.FilterValue ?? filter.SecondFilterValue)), dateTimeConverter: null));
             }
 
             foreach (var sort in args.Sorts ?? [])
@@ -95,7 +99,7 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
 
         public static DataQuery ToODataQuery<TViewModel>(this LoadDataArgs args) => ToODataQuery(args, typeof(TViewModel));
 
-        private static List<DataQueryFilterBase> ToDataQueryFilters(FilterDescriptor filter, DataFieldDefinition field)
+        private static List<DataQueryFilterBase> ToDataQueryFilters(FilterDescriptor filter, DataFieldDefinition field, IDateTimeConverter? dateTimeConverter)
         {
             var conditions = new List<DataQueryFilterBase>();
             AddCondition(filter.FilterOperator, filter.FilterValue);
@@ -126,8 +130,25 @@ namespace Mimeo.DynamicUI.Blazor.Extensions
                     return;
                 }
 
-                conditions.Add(new DataQueryFilter(field, ToDataFilterOperator(filterOperator), value));
+                conditions.Add(new DataQueryFilter(field, ToDataFilterOperator(filterOperator), ToUtc(value, field, dateTimeConverter)));
             }
+        }
+
+        private static object? ToUtc(object? value, DataFieldDefinition field, IDateTimeConverter? dateTimeConverter)
+        {
+            if (dateTimeConverter == null)
+            {
+                return value;
+            }
+
+            var displayMode = FilterValueConverter.GetDisplayMode(field);
+            return value switch
+            {
+                DateTime dateTime => dateTimeConverter.DisplayToUtc(dateTime, displayMode),
+                // Radzen adds the offset of the browser, which isn't always the time zone of the field
+                DateTimeOffset dateTimeOffset => new DateTimeOffset(DateTime.SpecifyKind(dateTimeConverter.DisplayToUtc(dateTimeOffset.DateTime, displayMode), DateTimeKind.Utc)),
+                _ => value
+            };
         }
 
         private static bool IsValueless(FilterOperator filterOperator)

@@ -1,8 +1,22 @@
-﻿@if (Visible && FilterViewModel != null && FilterViewModel.Filters.Any())
+﻿@using Mimeo.DynamicUI.Blazor.Extensions
+
+@if (Visible && FilterViewModel != null && (HasFilters || HasOtherFilters))
 {
     <div class="filters">
-        @foreach (var filter in FilterViewModel.Filters.Where(f => f is DataQueryFilter).Cast<DataQueryFilter>()) {
-            <DataFilterField Filter="@filter" OnDelete="@(() => OnFilterDelete(filter))" OnChange="@(() => OnFilterChange(filter))" ODataExpressionGenerator="ODataExpressionGenerator" />
+        <span class="data-filter-label">@lang.GetValueOrDefault("datafilter_filters")</span>
+        @foreach (var item in FilterViewModel.Filters) {
+            if (item is DataQueryFilter filter)
+            {
+                <DataFilterField Filter="@filter" OnDelete="@(() => OnFilterDelete(filter))" OnChange="@(() => OnFilterChange(filter))" ODataExpressionGenerator="ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
+            }
+            else if (item is DataQueryFilterGroup group)
+            {
+                <DataFilterGroup Group="@group" OnDelete="@(() => OnFilterDelete(group))" OnChange="@OnChange" ODataExpressionGenerator="ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
+            }
+        }
+        @if (OnClear.HasDelegate)
+        {
+            <button type="button" class="data-filter-clear" @onclick="@OnClear">@lang.GetValueOrDefault("datafilter_clearall")</button>
         }
     </div>
 }

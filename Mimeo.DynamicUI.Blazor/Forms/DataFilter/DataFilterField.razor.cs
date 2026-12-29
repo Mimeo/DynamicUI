@@ -25,16 +25,41 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
         [Parameter]
         public ODataExpressionGenerator? ODataExpressionGenerator { get; set; }
 
+        [Parameter]
+        public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
+
         private FilterOperatorItem? SelectedFilterOperator
         {
             get => _selectedFilterOperator;
             set
             {
                 _selectedFilterOperator = value;
+                var wasPartialText = IsPartialText;
                 Filter.Operator = value?.FilterOperator ?? default;
+                if (wasPartialText && !IsPartialText)
+                {
+                    // Other operators need a complete value, which the text only is when it's a whole GUID
+                    Filter.Value = Filter.Value?.ToString() is { } text && FilterValueConverter.IsGuid(Filter.FilterDefinition)
+                        ? FilterValueConverter.Parse(Filter.FilterDefinition, Filter.Operator.GetValueOrDefault(), text, dateTimeConverter: null)
+                        : null;
+                }
             }
         }
         private FilterOperatorItem? _selectedFilterOperator;
+
+        private bool _isNew;
+
+        private bool IsValueless => FilterValueConverter.IsValueless(Filter.Operator);
+
+        private bool IsPartialText => FilterValueConverter.IsPartialText(Filter.FilterDefinition, Filter.Operator, Filter.Value);
+
+        private bool IsWholeDay => FilterValueConverter.IsWholeDay(Filter.FilterDefinition, Filter.Operator, Filter.Value, dateTimeConverter);
+
+        protected override void OnInitialized()
+        {
+            // OnParametersSet gives new filters an operator, so this has to be checked first
+            _isNew = Filter.Operator == null && Filter.Value == null;
+        }
 
         protected override void OnParametersSet()
         {
@@ -43,7 +68,15 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
                 return;
             }
 
-            _filterOperators = ODataExpressionGenerator.GetSupportedFilterOperators(Filter.FilterDefinition).Select(o => new FilterOperatorItem
+            var operators = ODataExpressionGenerator.GetSupportedFilterOperators(Filter.FilterDefinition);
+            if (Filter.Operator is { } currentOperator)
+            {
+                // Header filters have operators that this list doesn't offer, such as "Is null".
+                // Without this, showing such a filter would change its operator.
+                operators = operators.Union([currentOperator]);
+            }
+
+            _filterOperators = operators.Select(o => new FilterOperatorItem
             {
                 FilterOperator = o,
                 Label = lang.GetValueOrDefault("filteroperator_" + o.ToString("f").ToLower())
@@ -54,7 +87,7 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             if (firstRender && _popup != null && _customSplitButton.Id != null 
-                && Filter.Value == null /* Show if a user added the filter, don't if it was loaded from the URL */)
+                && _isNew /* Show if a user added the filter, don't if it was loaded from the URL */)
             {
                 await _popup.ToggleAsync(_customSplitButton);
             }

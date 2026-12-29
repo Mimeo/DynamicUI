@@ -1,11 +1,28 @@
 ﻿@using Mimeo.DynamicUI.Blazor.Extensions
 @using Mimeo.DynamicUI.Extensions
+@inject IDateTimeConverter dateTimeConverter
 
 <div @ref=_customSplitButton class="data-filter-field">
     <button class="data-filter-field-primary" @onclick="@(() => _popup!.ToggleAsync(_customSplitButton))">
         @string.Join("/", Filter.FilterDefinition.GetPath().Select(p => lang.GetPropertyName(p.FormFieldDefinition)))
         @(SelectedFilterOperator?.Label ?? "??")
-        <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" />
+        @if (!IsValueless)
+        {
+            <span class="data-filter-field-value">
+                @if (IsPartialText)
+                {
+                    @Filter.Value
+                }
+                else if (IsWholeDay)
+                {
+                    <DateTimeField Definition="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" ShowTime="false" />
+                }
+                else
+                {
+                    <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" ReadOnly="true" CustomFormFieldTypes="CustomFormFieldTypes" />
+                }
+            </span>
+        }
     </button>
     <button class="data-filter-field-secondary" @onclick="@OnDelete">
         <RadzenIcon Icon="close" />
@@ -15,7 +32,17 @@
 <RadzenPopup @ref=_popup class="data-field-popup" Style="display:none;position:absolute;width:300px;padding:5px;border:var(--rz-panel-border);background-color:var(--rz-panel-background-color);">
     <div class="data-field-popup-content">
         <RadzenDropDown TValue="FilterOperatorItem" Data="_filterOperators" @bind-Value=SelectedFilterOperator TextProperty="Label" />
-        <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" />
+        @if (!IsValueless)
+        {
+            @if (IsPartialText)
+            {
+                <RadzenTextBox Value="@Filter.Value?.ToString()" ValueChanged="@((string value) => Filter.Value = value)" />
+            }
+            else
+            {
+                <DynamicField FormField="@Filter.FilterDefinition.FormFieldDefinition" ViewModel="@Filter" For="@(() => Filter.Value)" CustomFormFieldTypes="CustomFormFieldTypes" />
+            }
+        }
         <RadzenButton Text="@lang.GetValueOrDefault("save")" Click="@OnSave" />
     </div>
 </RadzenPopup>

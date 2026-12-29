@@ -20,6 +20,26 @@ namespace Mimeo.DynamicUI.Tests.OData
             results.Should().BeEquivalentTo(DataService.Data);
         }
 
+        [Fact]
+        public async Task FiltersAddedByTheDataService_DoNotCarryOverToTheNextPage()
+        {
+            // Arrange
+            var dataService = new DataService();
+            var filterCounts = new List<int>();
+            var enumerable = new DataPageEnumerable<int>(new DataQuery(), args =>
+            {
+                args.Filters.Add(new DataQueryFilter("Item", typeof(string), "Site", DataFilterOperator.Equals, "here"));
+                filterCounts.Add(args.Filters.Count);
+                return dataService.Query(args);
+            });
+
+            // Act
+            await enumerable.ToListAsync(TestContext.Current.CancellationToken);
+
+            // Assert
+            filterCounts.Should().HaveCountGreaterThan(2).And.OnlyContain(count => count == 1);
+        }
+
         private class DataService
         {
             static DataService()

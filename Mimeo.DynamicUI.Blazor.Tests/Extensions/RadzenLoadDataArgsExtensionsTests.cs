@@ -5,6 +5,7 @@ using Mimeo.DynamicUI.Blazor.Extensions;
 using Mimeo.DynamicUI.Blazor.Services;
 using Mimeo.DynamicUI.Data;
 using Mimeo.DynamicUI.Data.OData;
+using NodaTime;
 using Radzen;
 using Radzen.Blazor;
 
@@ -100,6 +101,28 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Extensions
         }
 
         [Fact]
+        public void PickedDates_AreInTheTimeZoneOfTheField()
+        {
+            var picked = new DateTime(2026, 1, 31);
+            var args = new LoadDataArgs
+            {
+                Filters =
+                [
+                    new FilterDescriptor { Property = nameof(TestViewModel.Created), FilterOperator = FilterOperator.Equals, FilterValue = picked },
+                    // Radzen gives these the offset of the browser
+                    new FilterDescriptor { Property = nameof(TestViewModel.Shipped), FilterOperator = FilterOperator.LessThan, FilterValue = new DateTimeOffset(picked, TimeSpan.FromHours(9)) }
+                ]
+            };
+            var converter = new EasternDateTimeConverter();
+
+            var query = args.ToODataQuery(new TestViewModel(), converter);
+
+            new ODataExpressionGenerator(converter).GenerateODataFilter(query).Should()
+                .Contain("Created ge 2026-01-31T05:00:00").And.Contain("Created lt 2026-02-01T05:00:00").And.Contain("Shipped lt 2026-01-31T05:00:00");
+            args.ToODataQuery(new TestViewModel(), converter).Should().Be(query, "the grid skips a request that repeats the previous one");
+        }
+
+        [Fact]
         public async Task GridHeaderFilters_AreConverted()
         {
             // Arrange
@@ -151,12 +174,19 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Extensions
         private static string Generate(DataQuery query)
             => new ODataExpressionGenerator(new DateTimeConverter()).GenerateODataFilter(query);
 
+        private sealed class EasternDateTimeConverter : DateTimeConverter
+        {
+            protected override DateTimeZone? GetServerTimeZone() => DateTimeZoneProviders.Tzdb["America/New_York"];
+        }
+
         private class TestViewModel : ViewModel
         {
             public string? Name { get; set; }
             public int? Quantity { get; set; }
             public List<string> Tags { get; set; } = [];
             public string? GuidText { get; set; }
+            public DateTime Created { get; set; }
+            public DateTimeOffset Shipped { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
             {
@@ -167,6 +197,9 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Extensions
                 var guidField = FormField(() => GuidText);
                 guidField.FilterType = typeof(Guid);
                 yield return guidField;
+
+                yield return new DateTimeFieldDefinition(() => Created) { DisplayMode = DateDisplayMode.ServerLocal };
+                yield return new DateTimeFieldDefinition(() => Shipped) { DisplayMode = DateDisplayMode.ServerLocal };
             }
         }
     }

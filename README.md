@@ -355,6 +355,19 @@ Other parameters of note:
 - ImportClassMapType/ExportClassMapType - Type of a CsvHelper.Configuration.ClassMap that's used to help convert types to and from CSV. This is useful if the data isn't flat and wouldn't fit in a single cell.
 - CustomRowActions - For times when Copy/View/Edit/Delete aren't enough options for each row. Possible use case would be to redirect to a new page for more advanced edits, combined with AllowUpdate=false.
 - CustomFormFieldTypes - For use with custom form field types, see above.
+- AllowHeaderFilters - if true, column headers can be filtered even when UseInlineSearch is false. Rows must match both the header filters and the filter bar.
+- AllowColumnSelection - if true, users can show and hide columns with Radzen's column picker, and reorder them by dragging their headers.
+- ShowColumnControls - if false, the column picker and drag handles are hidden while the chosen columns stay, so that a page can show them when the user asks for it. Defaults to true. Only used with AllowColumnSelection.
+- DefaultHiddenColumns - property names of columns that stay hidden until the user shows them. Only used with AllowColumnSelection.
+- AllowImport - if false, only the export button of ImportExportDataService is shown. Defaults to true.
+- ToolbarContent - content to show after the grid's own buttons.
+- ShowToolbarBelowFilters - if true, the buttons are shown to the right of the total count instead of above the search box.
+- FitToWidth - if true, text that doesn't fit its column wraps instead of being cut off, and rows are shown as cards when the grid is at most 800 pixels wide. Otherwise cards depend on the width of the window.
+- ActionsColumnWidth - the width of the column with the row actions. If not set, it's as wide as the other columns.
+- EmptyContent - content to show instead of the default message when there are no rows. ClearSearchAndFilters() can be called from a button in it.
+- InitialView/OnViewChanged - see below.
+- PageSize - the number of rows per page. Defaults to 50.
+- PageSizeOptions - the numbers of rows per page that users can choose from. If not set, users can't change it.
 
 When implementing IDataService, the following methods must be implemented, while the rest are optional and can simply throw a NotSupportedException:
 - SupportsCreate - if true, Create must be implemented
@@ -365,3 +378,28 @@ When implementing IDataService, the following methods must be implemented, while
 - GetModels - gets a list of models
 - UseInlineSearch - whether to use Radzen's inline search or a separate search box. Defaults to true for now, but may change in the future.
 - FiltersQueryString - if specified, filters and sorts will be stored in the URL using this query string. This is useful for sharing links to specific filters or bookmarking them.
+
+### Views
+
+A view is the search, filters, sort, columns and rows per page of an ODataGrid, as a query string that people can read. Pages can save it or put it in a link:
+
+```
+<ODataGrid @ref="grid" Service="testDataService" UseInlineSearch="false" InitialView="@(new Uri(navigationManager.Uri).Query)" OnViewChanged="@(view => currentView = view)" />
+```
+
+`grid.GetView()` returns the current view, and `grid.ApplyView(view)` replaces it. What matches the grid's defaults is left out, so `grid.ApplyView("")` restores them. Filters that the data service adds in GetModels aren't part of the view. Search and filters need UseInlineSearch to be false.
+
+| Parameter | Meaning |
+|---|---|
+| `q=smith` | Search text |
+| `Name=Ann` | Name equals Ann |
+| `Name.contains=ann` | Any other operator: `not`, `contains`, `notContains`, `startsWith`, `endsWith`, `in`, `notIn`, `above`, `from` (at least), `below`, `to` (at most) |
+| `Name.isNull` | Checks without a value: `isNull`, `isNotNull`, `isEmpty`, `isNotEmpty` |
+| `Tags.in=red,blue` | A list. Write a comma inside a value as `\,` |
+| `Created.from=2026-01-31` | A date without a time is that whole day in the time zone that the field is shown in, so `Created.to=2026-01-31` includes January 31. An exact time looks like `2026-01-31T17:30:00Z`. Fields that use DateSearchFieldDefinition also accept `today`, `sevenDaysAgo`, `-3days` and so on |
+| `or1.City=Paris&or1.City.isNull` | Filters with the same `or` number are combined with "or". Everything else is combined with "and" |
+| `sort=-Created` | Sort by a column. The minus sign means descending |
+| `columns=Name,City` | The visible columns, in order |
+| `pageSize=25` | One of PageSizeOptions |
+
+Parameters that the grid doesn't know, such as a renamed field or a parameter of the page itself, are ignored.

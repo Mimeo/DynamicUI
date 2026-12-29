@@ -132,6 +132,18 @@
   <data name="datafilter_addfilter" xml:space="preserve">
     <value>Add Filter</value>
   </data>
+  <data name="datafilter_and" xml:space="preserve">
+    <value>and</value>
+  </data>
+  <data name="datafilter_clearall" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="datafilter_filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="datafilter_or" xml:space="preserve">
+    <value>or</value>
+  </data>
   <data name="datafilter_searchtextplaceholder" xml:space="preserve">
     <value>Search...</value>
   </data>

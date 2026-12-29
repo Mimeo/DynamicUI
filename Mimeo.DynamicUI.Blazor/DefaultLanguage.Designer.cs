@@ -115,6 +115,42 @@ namespace Mimeo.DynamicUI.Blazor {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to and.
+        /// </summary>
+        internal static string datafilter_and {
+            get {
+                return ResourceManager.GetString("datafilter_and", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear all.
+        /// </summary>
+        internal static string datafilter_clearall {
+            get {
+                return ResourceManager.GetString("datafilter_clearall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filters.
+        /// </summary>
+        internal static string datafilter_filters {
+            get {
+                return ResourceManager.GetString("datafilter_filters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to or.
+        /// </summary>
+        internal static string datafilter_or {
+            get {
+                return ResourceManager.GetString("datafilter_or", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Search....
         /// </summary>
         internal static string datafilter_searchtextplaceholder {

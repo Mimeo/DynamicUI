@@ -117,6 +117,36 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="demogridoptionsviewmodel_allowcolumnselection" xml:space="preserve">
+    <value>Allow Column Selection</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowcolumnselection_desc" xml:space="preserve">
+    <value>If enabled, columns can be shown, hidden and reordered.</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowimport" xml:space="preserve">
+    <value>Allow Import</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowimport_desc" xml:space="preserve">
+    <value>If enabled, the import button is shown beside the export button.</value>
+  </data>
+  <data name="demogridoptionsviewmodel_showcolumncontrols" xml:space="preserve">
+    <value>Show Column Controls</value>
+  </data>
+  <data name="demogridoptionsviewmodel_showcolumncontrols_desc" xml:space="preserve">
+    <value>If enabled, the column picker and the handles to drag columns are shown. Only used with Allow Column Selection.</value>
+  </data>
+  <data name="demogridoptionsviewmodel_showtoolbarbelowfilters" xml:space="preserve">
+    <value>Show Toolbar Below Filters</value>
+  </data>
+  <data name="demogridoptionsviewmodel_showtoolbarbelowfilters_desc" xml:space="preserve">
+    <value>If enabled, the buttons are shown to the right of the total count instead of above the search box.</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowheaderfilters" xml:space="preserve">
+    <value>Allow Header Filters</value>
+  </data>
+  <data name="demogridoptionsviewmodel_allowheaderfilters_desc" xml:space="preserve">
+    <value>If enabled, filters are also shown in the column headers when inline search is disabled.</value>
+  </data>
   <data name="demogridoptionsviewmodel_useinlinesearch" xml:space="preserve">
     <value>Use Inline Search</value>
   </data>

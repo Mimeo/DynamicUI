@@ -22,7 +22,7 @@
     {
         exportFragment = @<RadzenButton Text="@lang.GetValueOrDefault("export")" Click="@(async args => await ExportData(ImportExportDataService.SupportedDataTypes.Single()))"></RadzenButton>;
     }
-    RenderFragment importFragment = @<RadzenButton Text="@lang.GetValueOrDefault("import")" Click="@(async args => await OpenImportDialogAsync())"></RadzenButton>;
+    RenderFragment importFragment = @<RadzenButton Visible="@AllowImport" Text="@lang.GetValueOrDefault("import")" Click="@(async args => await OpenImportDialogAsync())"></RadzenButton>;
 
     @if (DisableImportExportRoleCheck)
     {
@@ -50,6 +50,9 @@
 
     [Parameter]
     public bool DisableImportExportRoleCheck { get; set; }
+
+    [Parameter]
+    public bool AllowImport { get; set; } = true;
 
     [Parameter]
     public EventCallback OnImportComplete { get; set; }

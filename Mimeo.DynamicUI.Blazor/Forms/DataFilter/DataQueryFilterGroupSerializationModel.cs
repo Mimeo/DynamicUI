@@ -1,5 +1,4 @@
 ﻿using Mimeo.DynamicUI.Data;
-using System.Text.Json;
 
 namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
 {
@@ -18,11 +17,11 @@ namespace Mimeo.DynamicUI.Blazor.Forms.DataFilter
 
             group.Filters.AddRange(Filters.Select(DataQueryFilterBase (f) =>
             {
-                var field = filterViewModel.AvailableSearchFields.First(a => a.ODataPath == f.ODataPath);
+                var field = filterViewModel.GetField(f.ODataPath);
                 return new DataQueryFilter(
                     field,
                     f.Operator,
-                    f.Value != null ? JsonSerializer.Deserialize(f.Value, field.FormFieldDefinition.SearchFieldType ?? field.FormFieldDefinition.PropertyType) : null);
+                    f.Value != null ? FilterValueConverter.FromJson(field, f.Operator.GetValueOrDefault(), f.Value) : null);
             }));
 
             group.Filters.AddRange(FilterGroups.Select(f => f.ToFilterGroup(filterViewModel)));

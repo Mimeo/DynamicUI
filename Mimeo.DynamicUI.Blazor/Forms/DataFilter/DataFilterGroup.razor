@@ -1,0 +1,47 @@
+﻿@using Mimeo.DynamicUI.Blazor.Extensions
+@using Mimeo.DynamicUI.Data.OData
+
+<div class="data-filter-group">
+    @for (var i = 0; i < Group.Filters.Count; i++)
+    {
+        var filter = Group.Filters[i];
+        if (i > 0)
+        {
+            <span class="data-filter-group-conjunction">@lang.GetValueOrDefault(Group.FiltersConjunction == DataFilterConjunction.Or ? "datafilter_or" : "datafilter_and")</span>
+        }
+        if (filter is DataQueryFilter condition)
+        {
+            <DataFilterField Filter="@condition" OnDelete="@(() => Remove(condition))" OnChange="@OnChange" ODataExpressionGenerator="@ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
+        }
+        else if (filter is DataQueryFilterGroup group)
+        {
+            <DataFilterGroup Group="@group" OnDelete="@(() => Remove(group))" OnChange="@OnChange" ODataExpressionGenerator="@ODataExpressionGenerator" CustomFormFieldTypes="CustomFormFieldTypes" />
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public DataQueryFilterGroup Group { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnChange { get; set; }
+
+    /// <summary>
+    /// Raised when the last filter in the group is removed
+    /// </summary>
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public ODataExpressionGenerator? ODataExpressionGenerator { get; set; }
+
+    [Parameter]
+    public Dictionary<string, Type> CustomFormFieldTypes { get; set; } = [];
+
+    private async Task Remove(DataQueryFilterBase filter)
+    {
+        Group.Filters.Remove(filter);
+        await (Group.Filters.Count == 0 ? OnDelete : OnChange).InvokeAsync();
+    }
+}

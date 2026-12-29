@@ -4,7 +4,7 @@
 <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Start" AlignItems="AlignItems.Center" Gap="10px">
     @if (@ReadOnly)
     {
-        <span>@ValueGuid</span>
+        <span>@(Value == null ? null : ValueGuid)</span>
     }
     else
     {
