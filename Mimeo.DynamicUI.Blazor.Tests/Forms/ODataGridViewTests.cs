@@ -208,6 +208,19 @@ namespace Mimeo.DynamicUI.Blazor.Tests.Forms
             GetHeaders(grid).Should().Equal("Name", "Quantity", "Created");
         }
 
+        [Fact]
+        public void View_LeavesOutTheColumnsWhenAllAreHidden()
+        {
+            using var context = CreateContext();
+            var grid = RenderGrid(context, new ProductService());
+            ToggleColumn(grid, "Name");
+            grid.Instance.GetView().Should().Be("columns=Quantity,Created");
+            ToggleColumn(grid, "Quantity");
+            ToggleColumn(grid, "Created");
+
+            grid.Instance.GetView().Should().BeEmpty();
+        }
+
         public static TheoryData<string, DataFilterOperator, object, string> ColumnFilters => new()
         {
             { "Colors", DataFilterOperator.Contains, "re", "Colors/any(i: contains(tolower(i), 're'))" },

@@ -258,7 +258,8 @@ public partial class ODataGrid
             SearchText = viewQuery?.SearchText,
             Filters = viewQuery?.Filters ?? [],
             Sorts = viewQuery == null || viewQuery.Sorts.SequenceEqual(GetDefaultSorts()) ? null : viewQuery.Sorts,
-            Columns = columnLayout == null || columnLayout.IsDefault ? null : columnLayout.VisibleColumns.ToList(),
+            // A view without columns would open as an empty grid
+            Columns = columnLayout == null || columnLayout.IsDefault || !columnLayout.VisibleColumns.Any() ? null : columnLayout.VisibleColumns.ToList(),
             PageSize = PageSizeOptions == null || currentPageSize == PageSize ? null : currentPageSize
         }.ToQueryString(filterViewModel, DateTimeConverter);
     }
